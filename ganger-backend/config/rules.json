@@ -1,0 +1,22 @@
+{
+    "LinearLayout": "VStack",
+    "RelativeLayout": "ZStack",
+    "FrameLayout": "ZStack",
+    "ConstraintLayout": "VStack",
+    "CardView": "VStack",
+    "TextView": "Text",
+    "Button": "Button",
+    "ImageButton": "Button",
+    "ImageView": "Image",
+    "ANImageView": "Image",
+    "EditText": "TextField",
+    "TextInputEditText": "TextField",
+    "TextInputLayout": "VStack",
+    "ContentLoadingProgressBar": "ProgressView",
+    "ProgressBar": "ProgressView",
+    "ViewPager": "TabView",
+    "ViewPager2": "TabView",
+    "Toolbar": "VStack",
+    "AppBarLayout": "VStack",
+    "RecyclerView": "List"
+}

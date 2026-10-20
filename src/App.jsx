@@ -1,0 +1,52 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { useAuth } from './context/AuthContext'
+import AppLayout from './layouts/AppLayout'
+
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import Import from './pages/Import'
+import Analysis from './pages/Analysis'
+import Preview from './pages/Preview'
+import Generation from './pages/Generation'
+import Projects from './pages/Projects'
+import Chat from './pages/Chat'
+import Team from './pages/Team'
+import Verifier from './pages/Verifier'
+import Reports from './pages/Reports'
+import AdminDashboard from './pages/AdminDashboard'
+import AdminUsers from './pages/AdminUsers'
+import AdminGroups from './pages/AdminGroups'
+
+function ProtectedRoute({ children }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
+  return children
+}
+
+export default function App() {
+  const { user } = useAuth()
+
+  return (
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+
+      <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+        <Route path="/" element={user?.role === 'admin' ? <AdminDashboard /> : <Dashboard />} />
+        <Route path="/import" element={<Import />} />
+        <Route path="/analysis" element={<Analysis />} />
+        <Route path="/preview" element={<Preview />} />
+        <Route path="/generation" element={<Generation />} />
+        <Route path="/projects" element={<Projects />} />
+        <Route path="/chat" element={<Chat />} />
+        <Route path="/team" element={<Team />} />
+        <Route path="/verifier" element={<Verifier />} />
+        <Route path="/reports" element={<Reports />} />
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/groups" element={<AdminGroups />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
