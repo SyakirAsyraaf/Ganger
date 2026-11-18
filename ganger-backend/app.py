@@ -1,17 +1,16 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import os
-import re
-import json
 from modules.github_fetcher import GitHubFetcher
 from modules.static_mapper import StaticMapper
 from modules.ai_translator import AITranslator
 from modules.generator import SwiftGenerator
 from modules.reporter import MigrationReporter
 from modules.user_manager import UserManager
+from modules.project_manager import ProjectManager
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 # Initialize Core Modules
 static_mapper = StaticMapper('config/rules.json')
@@ -20,6 +19,7 @@ ai_translator = AITranslator(openrouter_key)
 generator = SwiftGenerator()
 reporter = MigrationReporter()
 user_manager = UserManager()
+project_manager = ProjectManager()
 
 
 # =========================================================
@@ -51,7 +51,6 @@ def auth_logout():
 
 @app.route('/api/auth/reset-password', methods=['POST', 'OPTIONS'])
 def auth_reset_password():
-    """UC-06: Self-service password reset from Login page."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -73,13 +72,11 @@ def auth_reset_password():
 
 @app.route('/api/users', methods=['GET', 'POST', 'OPTIONS'])
 def users_collection():
-    """GET all users or POST to create a new user account (UC-03)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
         if request.method == 'GET':
             return jsonify({'success': True, 'users': user_manager.list_users()})
-
         data = request.get_json() or {}
         created = user_manager.create_user(data)
         return jsonify({'success': True, 'user': created}), 201
@@ -91,18 +88,15 @@ def users_collection():
 
 @app.route('/api/users/<int:user_id>', methods=['GET', 'PUT', 'DELETE', 'OPTIONS'])
 def user_item(user_id):
-    """GET user, PUT to edit profile (UC-07), or DELETE user account (UC-05)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
         if request.method == 'GET':
             return jsonify({'success': True, 'user': user_manager.get_user(user_id)})
-
         if request.method == 'PUT':
             data = request.get_json() or {}
             updated = user_manager.update_profile(user_id, data)
             return jsonify({'success': True, 'user': updated})
-
         if request.method == 'DELETE':
             user_manager.delete_user(user_id)
             return jsonify({'success': True, 'message': 'User account deleted.'})
@@ -116,7 +110,6 @@ def user_item(user_id):
 
 @app.route('/api/users/<int:user_id>/status', methods=['PATCH', 'OPTIONS'])
 def user_status(user_id):
-    """UC-04: Activate or Deactivate user account (Admin)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -133,7 +126,6 @@ def user_status(user_id):
 
 @app.route('/api/users/<int:user_id>/reset-password', methods=['POST', 'OPTIONS'])
 def admin_reset_user_password(user_id):
-    """UC-06: Admin resets a user's password."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -150,7 +142,6 @@ def admin_reset_user_password(user_id):
 
 @app.route('/api/users/<int:user_id>/change-password', methods=['POST', 'OPTIONS'])
 def user_change_password(user_id):
-    """UC-06: Logged-in user changes their own password."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -171,6 +162,111 @@ def user_change_password(user_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+# =========================================================
+# MODULE 2: PROJECT IMPORT & SOURCE MANAGEMENT (UC-08 to UC-13)
+# =========================================================
+
+@app.route('/api/projects', methods=['GET', 'OPTIONS'])
+def list_imported_projects():
+    """List all imported Android projects."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        projects = project_manager.list_projects()
+        return jsonify({'success': True, 'projects': projects})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/projects/upload', methods=['POST', 'OPTIONS'])
+def upload_android_zip():
+    """UC-08 & UC-13: Upload Android project .zip archive and analyze structure."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        uploaded_file = request.files.get('file')
+        project_name = request.form.get('project_name', '')
+        project = project_manager.import_from_zip(uploaded_file, custom_name=project_name)
+        return jsonify({'success': True, 'data': project}), 201
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/projects/upload-folder', methods=['POST', 'OPTIONS'])
+def upload_android_folder():
+    """UC-08 & UC-13: Import local Android folder files selected in browser."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        project = project_manager.import_from_folder_files(
+            project_name=data.get('project_name', ''),
+            raw_files=data.get('files', []),
+        )
+        return jsonify({'success': True, 'data': project}), 201
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/projects/import/github', methods=['POST', 'OPTIONS'])
+def import_github_project():
+    """UC-09 & UC-13: Submit GitHub repository link, save project, and analyze structure."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        repo_url = data.get('repo_url', '')
+        project = project_manager.import_from_github(repo_url)
+        return jsonify({'success': True, 'data': project}), 201
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/projects/<int:project_id>', methods=['GET', 'DELETE', 'OPTIONS'])
+def project_detail_or_delete(project_id):
+    """UC-11: View Imported Project Details | UC-12: Delete Imported Project."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        if request.method == 'GET':
+            project = project_manager.get_project(project_id, include_content=True)
+            return jsonify({'success': True, 'data': project})
+
+        if request.method == 'DELETE':
+            project_manager.delete_project(project_id)
+            return jsonify({'success': True, 'message': 'Imported project deleted.'})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/projects/<int:project_id>/selection', methods=['PUT', 'OPTIONS'])
+def update_project_file_selection(project_id):
+    """UC-10: Persist user-selected source files for the project."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        selected_paths = data.get('selected_paths', [])
+        updated = project_manager.update_selected_files(project_id, selected_paths)
+        return jsonify({'success': True, 'data': updated})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# =========================================================
+# LEGACY & MIGRATION PIPELINE ROUTES
+# =========================================================
+
 @app.route('/api/github/fetch', methods=['POST', 'OPTIONS'])
 def github_fetch():
     if request.method == 'OPTIONS':
@@ -181,9 +277,8 @@ def github_fetch():
         if not repo_url:
             return jsonify({'success': False, 'error': 'Repository URL is required.'}), 400
 
-        fetcher = GitHubFetcher()
-        result = fetcher.fetch_repo(repo_url)
-        return jsonify({'success': True, 'data': result})
+        project = project_manager.import_from_github(repo_url)
+        return jsonify({'success': True, 'data': project})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -202,9 +297,6 @@ def migrate():
 
         converted_files = []
 
-        # -----------------------------------------------------
-        # BATCH FULLSTACK PROCESSING (iterate all repo files)
-        # -----------------------------------------------------
         if files and isinstance(files, list) and len(files) > 0:
             for file_item in files:
                 file_path = file_item.get('path', '')
@@ -212,11 +304,9 @@ def migrate():
                 content = file_item.get('content', '')
                 file_name = os.path.basename(file_path)
 
-                # Skip binary assets
                 if any(file_name.lower().endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.gif', '.jar', '.zip']):
                     continue
 
-                # 1. XML File Processing
                 if file_type == 'xml' or file_name.endswith('.xml'):
                     is_layout = any(
                         k in content for k in [
@@ -262,7 +352,6 @@ def migrate():
                             'warnings': []
                         })
 
-                # 2. Kotlin / Java Logic Processing
                 elif file_type in ['kt', 'java', 'kotlin'] or file_name.endswith('.kt') or file_name.endswith('.java'):
                     swift_logic = ai_translator.translate_logic(content)
                     swift_filename = file_name.replace('.kt', '.swift').replace('.java', '.swift')
@@ -282,7 +371,6 @@ def migrate():
                         'warnings': ['AI standard free-tier model used'] if '// Local Rule-Based' not in swift_logic else ['Rule fallback applied']
                     })
 
-                # 3. Build Specs & Manifests (gradle, gradle.kts, properties)
                 elif file_type == 'gradle' or file_name.endswith('.gradle') or file_name.endswith('.kts') or file_name.endswith('.properties'):
                     converted_files.append({
                         'id': file_path,
@@ -306,9 +394,6 @@ def migrate():
                         'warnings': []
                     })
 
-        # -----------------------------------------------------
-        # FALLBACK SINGLE VIEW PROCESSING (no file list sent)
-        # -----------------------------------------------------
         if not converted_files:
             swift_ui = static_mapper.map_ui(xml_code) if xml_code else ""
             swift_logic = ai_translator.translate_logic(kotlin_code) if kotlin_code else ""
@@ -334,7 +419,6 @@ def migrate():
                 'warnings': []
             })
 
-        # Aggregated report metrics
         reporter.log_migration(
             project_name=view_name,
             total_files=len(converted_files),
