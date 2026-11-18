@@ -8,6 +8,7 @@ from modules.static_mapper import StaticMapper
 from modules.ai_translator import AITranslator
 from modules.generator import SwiftGenerator
 from modules.reporter import MigrationReporter
+from modules.user_manager import UserManager
 
 app = Flask(__name__)
 CORS(app)
@@ -18,6 +19,156 @@ openrouter_key = os.environ.get("OPENROUTER_API_KEY", "")
 ai_translator = AITranslator(openrouter_key)
 generator = SwiftGenerator()
 reporter = MigrationReporter()
+user_manager = UserManager()
+
+
+# =========================================================
+# MODULE 1: USER MANAGEMENT ROUTES (UC-01 to UC-07)
+# =========================================================
+
+@app.route('/api/auth/login', methods=['POST', 'OPTIONS'])
+def auth_login():
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        user = user_manager.authenticate(data.get('email', ''), data.get('password', ''))
+        return jsonify({'success': True, 'user': user})
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/auth/logout', methods=['POST', 'OPTIONS'])
+def auth_logout():
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    return jsonify({'success': True, 'message': 'Logged out successfully.'})
+
+
+@app.route('/api/auth/reset-password', methods=['POST', 'OPTIONS'])
+def auth_reset_password():
+    """UC-06: Self-service password reset from Login page."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        user = user_manager.reset_password_by_email(
+            data.get('email', ''),
+            data.get('new_password', '')
+        )
+        return jsonify({'success': True, 'user': user, 'message': 'Password reset successfully.'})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/users', methods=['GET', 'POST', 'OPTIONS'])
+def users_collection():
+    """GET all users or POST to create a new user account (UC-03)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        if request.method == 'GET':
+            return jsonify({'success': True, 'users': user_manager.list_users()})
+
+        data = request.get_json() or {}
+        created = user_manager.create_user(data)
+        return jsonify({'success': True, 'user': created}), 201
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/users/<int:user_id>', methods=['GET', 'PUT', 'DELETE', 'OPTIONS'])
+def user_item(user_id):
+    """GET user, PUT to edit profile (UC-07), or DELETE user account (UC-05)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        if request.method == 'GET':
+            return jsonify({'success': True, 'user': user_manager.get_user(user_id)})
+
+        if request.method == 'PUT':
+            data = request.get_json() or {}
+            updated = user_manager.update_profile(user_id, data)
+            return jsonify({'success': True, 'user': updated})
+
+        if request.method == 'DELETE':
+            user_manager.delete_user(user_id)
+            return jsonify({'success': True, 'message': 'User account deleted.'})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/users/<int:user_id>/status', methods=['PATCH', 'OPTIONS'])
+def user_status(user_id):
+    """UC-04: Activate or Deactivate user account (Admin)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        updated = user_manager.set_user_status(user_id, data.get('status', ''))
+        return jsonify({'success': True, 'user': updated})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/users/<int:user_id>/reset-password', methods=['POST', 'OPTIONS'])
+def admin_reset_user_password(user_id):
+    """UC-06: Admin resets a user's password."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        updated = user_manager.admin_reset_password(user_id, data.get('new_password', ''))
+        return jsonify({'success': True, 'user': updated, 'message': 'User password has been reset.'})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/users/<int:user_id>/change-password', methods=['POST', 'OPTIONS'])
+def user_change_password(user_id):
+    """UC-06: Logged-in user changes their own password."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        updated = user_manager.change_password(
+            user_id,
+            data.get('current_password', ''),
+            data.get('new_password', '')
+        )
+        return jsonify({'success': True, 'user': updated, 'message': 'Password updated successfully.'})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/api/github/fetch', methods=['POST', 'OPTIONS'])

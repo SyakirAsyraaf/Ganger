@@ -1,3 +1,4 @@
+// src/App.jsx
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import AppLayout from './layouts/AppLayout'
@@ -13,6 +14,7 @@ import Chat from './pages/Chat'
 import Team from './pages/Team'
 import Verifier from './pages/Verifier'
 import Reports from './pages/Reports'
+import Profile from './pages/Profile'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminUsers from './pages/AdminUsers'
 import AdminGroups from './pages/AdminGroups'
@@ -20,6 +22,13 @@ import AdminGroups from './pages/AdminGroups'
 function ProtectedRoute({ children }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
+  return children
+}
+
+function AdminRoute({ children }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role !== 'admin') return <Navigate to="/" replace />
   return children
 }
 
@@ -41,9 +50,10 @@ export default function App() {
         <Route path="/team" element={<Team />} />
         <Route path="/verifier" element={<Verifier />} />
         <Route path="/reports" element={<Reports />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/users" element={<AdminUsers />} />
-        <Route path="/admin/groups" element={<AdminGroups />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+        <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
+        <Route path="/admin/groups" element={<AdminRoute><AdminGroups /></AdminRoute>} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
