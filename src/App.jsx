@@ -12,7 +12,7 @@ import Generation from './pages/Generation'
 import Projects from './pages/Projects'
 import Chat from './pages/Chat'
 import Team from './pages/Team'
-import Verifier from './pages/Verifier'
+import Verification from './pages/Verification'
 import Reports from './pages/Reports'
 import Profile from './pages/Profile'
 import AdminDashboard from './pages/AdminDashboard'
@@ -48,7 +48,7 @@ export default function App() {
         <Route path="/projects" element={<Projects />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="/team" element={<Team />} />
-        <Route path="/verifier" element={<Verifier />} />
+        <Route path="/verification" element={<Verification />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />

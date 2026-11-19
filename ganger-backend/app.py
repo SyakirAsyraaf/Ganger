@@ -7,6 +7,7 @@ from modules.analyzer import Analyzer
 from modules.static_mapper import StaticMapper
 from modules.ai_translator import AITranslator
 from modules.generator import SwiftGenerator
+from modules.verifier import CodeVerifier
 from modules.reporter import MigrationReporter
 from modules.user_manager import UserManager
 from modules.project_manager import ProjectManager
@@ -20,6 +21,7 @@ static_mapper = StaticMapper('config/rules.json')
 openrouter_key = os.environ.get("OPENROUTER_API_KEY", "")
 ai_translator = AITranslator(openrouter_key)
 generator = SwiftGenerator()
+verifier = CodeVerifier()
 reporter = MigrationReporter()
 user_manager = UserManager()
 project_manager = ProjectManager()
@@ -579,7 +581,6 @@ def migrate():
 
 @app.route('/api/ios-projects', methods=['GET', 'OPTIONS'])
 def list_ios_projects():
-    """UC-31: List all generated iOS project builds."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -591,10 +592,6 @@ def list_ios_projects():
 
 @app.route('/api/ios-projects/generate', methods=['POST', 'OPTIONS'])
 def generate_ios_project_route():
-    """
-    UC-28: Generate complete Xcode + SwiftPM iOS Project bundle.
-    Accepts pre-translated converted_files or raw source files / project_id.
-    """
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -655,7 +652,6 @@ def generate_ios_project_route():
 
 @app.route('/api/ios-projects/<int:gen_id>', methods=['GET', 'OPTIONS'])
 def get_ios_project_details(gen_id):
-    """UC-31: View Generated Project Details and file tree."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -669,7 +665,6 @@ def get_ios_project_details(gen_id):
 
 @app.route('/api/ios-projects/<int:gen_id>/download', methods=['GET', 'OPTIONS'])
 def download_ios_project_zip(gen_id):
-    """UC-29: Download Generated iOS Project (.zip archive)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -688,10 +683,6 @@ def download_ios_project_zip(gen_id):
 
 @app.route('/api/ios-projects/<int:gen_id>/rerun', methods=['POST', 'OPTIONS'])
 def rerun_ios_migration(gen_id):
-    """
-    UC-30: Re-run Migration from original Android source files with updated settings
-    and produce a new versioned iOS project build.
-    """
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -744,6 +735,146 @@ def rerun_ios_migration(gen_id):
     except Exception as e:
         import traceback
         traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# =========================================================
+# MODULE 6: CODE VERIFICATION AND VALIDATION (UC-32 to UC-38)
+# =========================================================
+
+@app.route('/api/verifications', methods=['GET', 'OPTIONS'])
+def list_verification_reports():
+    """UC-34 & UC-38: List all code verification reports and statuses."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        reports = verifier.list_reports()
+        return jsonify({'success': True, 'reports': reports})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/verifications/run', methods=['POST', 'OPTIONS'])
+def run_code_verification():
+    """
+    UC-32 (Static Code Analysis) & UC-33 (Syntax Validation):
+    Executes automated verification on a generated iOS project build.
+    """
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        gen_id = data.get('generated_project_id')
+        target_project = None
+
+        if gen_id:
+            target_project = generator.get_generated_project(int(gen_id), include_content=True)
+        else:
+            builds = generator.list_generated_projects()
+            if builds:
+                target_project = generator.get_generated_project(builds[0]['id'], include_content=True)
+
+        if not target_project:
+            return jsonify({
+                'success': False,
+                'error': 'No generated iOS project build found. Generate an iOS project first.'
+            }), 400
+
+        report = verifier.run_verification(target_project)
+        return jsonify({'success': True, 'data': report}), 201
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/verifications/<int:report_id>', methods=['GET', 'OPTIONS'])
+def get_verification_report_detail(report_id):
+    """UC-34, UC-35 & UC-38: Retrieve full verification report, issues, and proofs."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        report = verifier.get_report(report_id)
+        return jsonify({'success': True, 'data': report})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/verifications/<int:report_id>/review', methods=['POST', 'OPTIONS'])
+def submit_verification_review(report_id):
+    """UC-36: Verifier reviews and submits official verification result."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        updated_report = verifier.submit_verifier_review(
+            report_id=report_id,
+            decision=data.get('decision', ''),
+            verifier_name=data.get('verifier_name', ''),
+            verifier_role=data.get('verifier_role', ''),
+            notes=data.get('verifier_notes', ''),
+        )
+        return jsonify({'success': True, 'data': updated_report})
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/verifications/<int:report_id>/proofs', methods=['POST', 'OPTIONS'])
+def upload_verification_proof(report_id):
+    """UC-37: Verifier uploads build logs, simulator screenshots, or verification proof."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        proof_file = request.files.get('file')
+        uploaded_by = request.form.get('uploaded_by', 'Verifier')
+        verifier_role = request.form.get('verifier_role', '')
+        notes = request.form.get('notes', '')
+
+        updated_report = verifier.attach_verification_proof(
+            report_id=report_id,
+            uploaded_file=proof_file,
+            uploaded_by=uploaded_by,
+            verifier_role=verifier_role,
+            notes=notes,
+        )
+        return jsonify({'success': True, 'data': updated_report}), 201
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/verifications/proofs/<int:proof_id>/download', methods=['GET', 'OPTIONS'])
+def download_verification_proof(proof_id):
+    """UC-37 / UC-38: Download an attached verification proof artifact."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        file_path, file_name = verifier.get_proof_file(proof_id)
+        return send_file(
+            file_path,
+            as_attachment=True,
+            download_name=file_name,
+        )
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
 

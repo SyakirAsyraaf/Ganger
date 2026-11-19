@@ -204,7 +204,6 @@ export const migrateProject = async ({ view_name, scope, files, xml_code, kotlin
 // MODULE 5: iOS PROJECT GENERATION (UC-28 to UC-31)
 // =========================================================
 
-// UC-28: Generate complete iOS Project (Xcode + SwiftPM + SwiftUI App)
 export const generateIOSProject = async ({
   source_project_id,
   app_name,
@@ -237,7 +236,6 @@ export const generateIOSProject = async ({
   return data;
 };
 
-// UC-31: List all generated iOS project builds
 export const fetchGeneratedProjects = async () => {
   const response = await fetch(`${API_BASE_URL}/ios-projects`);
   const data = await response.json();
@@ -247,7 +245,6 @@ export const fetchGeneratedProjects = async () => {
   return data.projects || [];
 };
 
-// UC-31: View Generated Project Details
 export const fetchGeneratedProjectDetails = async (genId) => {
   const response = await fetch(`${API_BASE_URL}/ios-projects/${genId}`);
   const data = await response.json();
@@ -257,7 +254,6 @@ export const fetchGeneratedProjectDetails = async (genId) => {
   return data.data;
 };
 
-// UC-29: Download Generated iOS Project (.zip)
 export const downloadGeneratedIOSProject = async (genId, fallbackFileName = "MigratedIOSApp_iOS.zip") => {
   const response = await fetch(`${API_BASE_URL}/ios-projects/${genId}/download`);
   if (!response.ok) {
@@ -287,7 +283,6 @@ export const downloadGeneratedIOSProject = async (genId, fallbackFileName = "Mig
   return true;
 };
 
-// UC-30: Re-run Migration and rebuild iOS Project
 export const rerunIOSMigration = async (
   genId,
   { app_name, bundle_id, ios_target, scope, source_project_id, files }
@@ -310,4 +305,114 @@ export const rerunIOSMigration = async (
     throw new Error(data.error || "Failed to re-run migration.");
   }
   return data;
+};
+
+// =========================================================
+// MODULE 6: CODE VERIFICATION & VALIDATION (UC-32 to UC-38)
+// =========================================================
+
+// UC-32 & UC-33: Run Static Code Analysis & Syntax Validation
+export const runCodeVerification = async (generatedProjectId = null) => {
+  const response = await fetch(`${API_BASE_URL}/verifications/run`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      generated_project_id: generatedProjectId || null,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to run code verification.");
+  }
+  return data.data;
+};
+
+// UC-34 & UC-38: List all verification reports
+export const fetchVerificationReports = async () => {
+  const response = await fetch(`${API_BASE_URL}/verifications`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load verification reports.");
+  }
+  return data.reports || [];
+};
+
+// UC-34, UC-35 & UC-38: Fetch single verification report with issues and proofs
+export const fetchVerificationReportDetails = async (reportId) => {
+  const response = await fetch(`${API_BASE_URL}/verifications/${reportId}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load verification report details.");
+  }
+  return data.data;
+};
+
+// UC-36: Verifier submits verification review decision
+export const submitVerifierReview = async (
+  reportId,
+  { decision, verifier_name, verifier_role, verifier_notes }
+) => {
+  const response = await fetch(`${API_BASE_URL}/verifications/${reportId}/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      decision,
+      verifier_name,
+      verifier_role,
+      verifier_notes,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to submit verifier review.");
+  }
+  return data.data;
+};
+
+// UC-37: Verifier uploads verification proof artifact
+export const uploadVerificationProof = async (
+  reportId,
+  { file, uploaded_by, verifier_role, notes }
+) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("uploaded_by", uploaded_by || "Verifier");
+  formData.append("verifier_role", verifier_role || "");
+  if (notes) formData.append("notes", notes);
+
+  const response = await fetch(`${API_BASE_URL}/verifications/${reportId}/proofs`, {
+    method: "POST",
+    body: formData,
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to upload verification proof.");
+  }
+  return data.data;
+};
+
+// UC-37 / UC-38: Download proof file
+export const downloadVerificationProof = async (proofId, fallbackName = "verification_proof") => {
+  const response = await fetch(`${API_BASE_URL}/verifications/proofs/${proofId}/download`);
+  if (!response.ok) {
+    throw new Error("Failed to download verification proof file.");
+  }
+
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match ? match[1] : fallbackName;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+  return true;
 };
