@@ -416,3 +416,124 @@ export const downloadVerificationProof = async (proofId, fallbackName = "verific
   URL.revokeObjectURL(url);
   return true;
 };
+
+// =========================================================
+// MODULE 7: REPORTING AND DASHBOARD (UC-39 to UC-45)
+// =========================================================
+
+// UC-39: View Conversion Dashboard (User or Admin)
+export const fetchDashboardData = async (role = "user") => {
+  const response = await fetch(
+    `${API_BASE_URL}/dashboard?role=${encodeURIComponent(role || "user")}`
+  );
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load conversion dashboard metrics.");
+  }
+  return data.data;
+};
+
+// UC-40 & UC-41: View and Filter Migration Reports
+export const fetchMigrationReports = async (filters = {}) => {
+  const params = new URLSearchParams();
+  if (filters.search) params.set("search", filters.search);
+  if (filters.status && filters.status !== "ALL") params.set("status", filters.status);
+  if (filters.scope && filters.scope !== "ALL") params.set("scope", filters.scope);
+  if (filters.min_score) params.set("min_score", String(filters.min_score));
+  if (filters.date_from) params.set("date_from", filters.date_from);
+  if (filters.date_to) params.set("date_to", filters.date_to);
+
+  const qs = params.toString();
+  const response = await fetch(`${API_BASE_URL}/reports${qs ? `?${qs}` : ""}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load migration reports.");
+  }
+  return {
+    reports: data.reports || [],
+    summary: data.summary || {},
+  };
+};
+
+// UC-40, UC-44 & UC-45: Fetch Single Detailed Migration Report
+export const fetchMigrationReportById = async (reportId) => {
+  const response = await fetch(`${API_BASE_URL}/reports/${reportId}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load migration report details.");
+  }
+  return data.data;
+};
+
+// UC-44 & UC-45: View Evaluation Score & Migration Summary
+export const fetchMigrationSummary = async (filters = {}) => {
+  const params = new URLSearchParams();
+  if (filters.search) params.set("search", filters.search);
+  if (filters.status && filters.status !== "ALL") params.set("status", filters.status);
+  if (filters.scope && filters.scope !== "ALL") params.set("scope", filters.scope);
+  if (filters.min_score) params.set("min_score", String(filters.min_score));
+  if (filters.date_from) params.set("date_from", filters.date_from);
+  if (filters.date_to) params.set("date_to", filters.date_to);
+
+  const qs = params.toString();
+  const response = await fetch(`${API_BASE_URL}/reports/summary${qs ? `?${qs}` : ""}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load migration summary.");
+  }
+  return data.data;
+};
+
+// UC-43: View Migration History
+export const fetchMigrationHistory = async (limit = 30) => {
+  const response = await fetch(`${API_BASE_URL}/reports/history?limit=${limit}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load migration history.");
+  }
+  return data.history || [];
+};
+
+// UC-42: Export Migration Report (CSV, JSON, or HTML)
+export const exportMigrationReport = async ({
+  format = "csv",
+  report_id = null,
+  filters = {},
+}) => {
+  const params = new URLSearchParams();
+  params.set("format", format);
+  if (report_id) params.set("report_id", String(report_id));
+  if (filters.search) params.set("search", filters.search);
+  if (filters.status && filters.status !== "ALL") params.set("status", filters.status);
+  if (filters.scope && filters.scope !== "ALL") params.set("scope", filters.scope);
+  if (filters.min_score) params.set("min_score", String(filters.min_score));
+  if (filters.date_from) params.set("date_from", filters.date_from);
+  if (filters.date_to) params.set("date_to", filters.date_to);
+
+  const response = await fetch(`${API_BASE_URL}/reports/export?${params.toString()}`);
+  if (!response.ok) {
+    let errMsg = "Failed to export migration report.";
+    try {
+      const errJson = await response.json();
+      errMsg = errJson.error || errMsg;
+    } catch {
+      // ignore json parse failure
+    }
+    throw new Error(errMsg);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match ? match[1] : `Ganger_Migration_Report.${format}`;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+  return true;
+};

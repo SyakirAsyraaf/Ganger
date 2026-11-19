@@ -1136,7 +1136,6 @@ export default function Preview() {
           </Panel>
         </div>
 
-        // In src/pages/Preview.jsx (update the bottom navigation button):
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24 }}>
           <button className="btn-sm btn-sm-secondary" onClick={() => nav('/analysis')}>
             ← Back to Analysis

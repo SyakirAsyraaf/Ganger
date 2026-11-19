@@ -31,7 +31,14 @@ project_manager = ProjectManager()
 # SHARED TRANSLATION PIPELINE HELPER
 # =========================================================
 
-def _execute_translation_pipeline(view_name: str, scope: str, files: list, xml_code: str = "", kotlin_code: str = "") -> dict:
+def _execute_translation_pipeline(
+    view_name: str,
+    scope: str,
+    files: list,
+    xml_code: str = "",
+    kotlin_code: str = "",
+    initiated_by: str = "Developer",
+) -> dict:
     scope = (scope or 'all').lower()
     converted_files = []
     component_mappings = []
@@ -201,27 +208,52 @@ def _execute_translation_pipeline(view_name: str, scope: str, files: list, xml_c
             'warnings': [],
         })
 
-    reporter.log_migration(
+    ui_count = sum(1 for f in converted_files if f['category'] == 'UI Layout')
+    logic_count = sum(1 for f in converted_files if f['category'] == 'Business Logic')
+    backend_count = sum(1 for f in converted_files if f['category'] == 'Backend & Data')
+    total_loc = sum((f.get('swift_code') or '').count('\n') + 1 for f in converted_files)
+    verified_count = sum(1 for f in converted_files if f['verification'] == 'Verified')
+    eval_score = round((verified_count / max(len(converted_files), 1)) * 96)
+
+    logged_report = reporter.log_migration(
         project_name=view_name,
         total_files=len(converted_files),
-        xml_count=sum(1 for f in converted_files if f['category'] == 'UI Layout'),
-        kotlin_count=sum(1 for f in converted_files if f['category'] in ('Business Logic', 'Backend & Data'))
+        xml_count=ui_count,
+        kotlin_count=logic_count,
+        backend_count=backend_count,
+        scope=scope,
+        total_loc=total_loc,
+        evaluation_score=eval_score,
+        initiated_by=initiated_by,
+        details={
+            'mappings_count': len(component_mappings),
+            'files': [
+                {
+                    'original_name': f['original_name'],
+                    'swift_name': f['swift_name'],
+                    'category': f['category'],
+                    'verification': f['verification'],
+                }
+                for f in converted_files
+            ],
+        },
     )
 
     return {
         'view_name': view_name,
         'scope': scope,
+        'report_id': logged_report['id'],
         'swift_code': converted_files[0]['swift_code'],
         'converted_files': converted_files,
         'component_mappings': component_mappings,
         'total_files_processed': len(converted_files),
         'summary': {
             'total': len(converted_files),
-            'ui_views': sum(1 for f in converted_files if f['category'] == 'UI Layout'),
-            'logic_files': sum(1 for f in converted_files if f['category'] == 'Business Logic'),
-            'backend_files': sum(1 for f in converted_files if f['category'] == 'Backend & Data'),
+            'ui_views': ui_count,
+            'logic_files': logic_count,
+            'backend_files': backend_count,
             'config_files': sum(1 for f in converted_files if f['category'] in ['Configuration', 'Build Config']),
-            'verified_count': sum(1 for f in converted_files if f['verification'] == 'Verified')
+            'verified_count': verified_count,
         }
     }
 
@@ -565,6 +597,7 @@ def migrate():
             files=data.get('files', []),
             xml_code=data.get('xml_code', ''),
             kotlin_code=data.get('kotlin_code', ''),
+            initiated_by=data.get('initiated_by', 'Developer'),
         )
         return jsonify({'success': True, **result})
     except ValueError as e:
@@ -744,7 +777,6 @@ def rerun_ios_migration(gen_id):
 
 @app.route('/api/verifications', methods=['GET', 'OPTIONS'])
 def list_verification_reports():
-    """UC-34 & UC-38: List all code verification reports and statuses."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -756,10 +788,6 @@ def list_verification_reports():
 
 @app.route('/api/verifications/run', methods=['POST', 'OPTIONS'])
 def run_code_verification():
-    """
-    UC-32 (Static Code Analysis) & UC-33 (Syntax Validation):
-    Executes automated verification on a generated iOS project build.
-    """
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -781,6 +809,16 @@ def run_code_verification():
             }), 400
 
         report = verifier.run_verification(target_project)
+        reporter.sync_verification_result(
+            app_name=report['app_name'],
+            overall_score=report['overall_score'],
+            syntax_score=report['syntax_score'],
+            static_score=report['static_score'],
+            error_count=report['error_count'],
+            warning_count=report['warning_count'],
+            automated_status=report['automated_status'],
+            verifier_status=report['verifier_status'],
+        )
         return jsonify({'success': True, 'data': report}), 201
     except LookupError as e:
         return jsonify({'success': False, 'error': str(e)}), 404
@@ -794,7 +832,6 @@ def run_code_verification():
 
 @app.route('/api/verifications/<int:report_id>', methods=['GET', 'OPTIONS'])
 def get_verification_report_detail(report_id):
-    """UC-34, UC-35 & UC-38: Retrieve full verification report, issues, and proofs."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -808,7 +845,6 @@ def get_verification_report_detail(report_id):
 
 @app.route('/api/verifications/<int:report_id>/review', methods=['POST', 'OPTIONS'])
 def submit_verification_review(report_id):
-    """UC-36: Verifier reviews and submits official verification result."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -819,6 +855,16 @@ def submit_verification_review(report_id):
             verifier_name=data.get('verifier_name', ''),
             verifier_role=data.get('verifier_role', ''),
             notes=data.get('verifier_notes', ''),
+        )
+        reporter.sync_verification_result(
+            app_name=updated_report['app_name'],
+            overall_score=updated_report['overall_score'],
+            syntax_score=updated_report['syntax_score'],
+            static_score=updated_report['static_score'],
+            error_count=updated_report['error_count'],
+            warning_count=updated_report['warning_count'],
+            automated_status=updated_report['automated_status'],
+            verifier_status=updated_report['verifier_status'],
         )
         return jsonify({'success': True, 'data': updated_report})
     except PermissionError as e:
@@ -833,7 +879,6 @@ def submit_verification_review(report_id):
 
 @app.route('/api/verifications/<int:report_id>/proofs', methods=['POST', 'OPTIONS'])
 def upload_verification_proof(report_id):
-    """UC-37: Verifier uploads build logs, simulator screenshots, or verification proof."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -862,7 +907,6 @@ def upload_verification_proof(report_id):
 
 @app.route('/api/verifications/proofs/<int:proof_id>/download', methods=['GET', 'OPTIONS'])
 def download_verification_proof(proof_id):
-    """UC-37 / UC-38: Download an attached verification proof artifact."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -871,6 +915,127 @@ def download_verification_proof(proof_id):
             file_path,
             as_attachment=True,
             download_name=file_name,
+        )
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# =========================================================
+# MODULE 7: REPORTING AND DASHBOARD (UC-39 to UC-45)
+# =========================================================
+
+@app.route('/api/dashboard', methods=['GET', 'OPTIONS'])
+def get_conversion_dashboard():
+    """UC-39 (Dashboard), UC-43 (History), UC-44 (Evaluation Score), UC-45 (Summary)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        role = (request.args.get('role') or 'user').strip().lower()
+        data = reporter.get_dashboard_metrics(is_admin=(role == 'admin'))
+        return jsonify({'success': True, 'data': data})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/reports', methods=['GET', 'OPTIONS'])
+def get_migration_reports():
+    """UC-40 (View Migration Report) & UC-41 (Filter Migration Report)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        reports = reporter.list_reports(
+            search=request.args.get('search', ''),
+            status=request.args.get('status', ''),
+            scope=request.args.get('scope', ''),
+            min_score=request.args.get('min_score'),
+            date_from=request.args.get('date_from', ''),
+            date_to=request.args.get('date_to', ''),
+        )
+        summary = reporter.compute_summary_and_scores(reports)
+        return jsonify({
+            'success': True,
+            'reports': reports,
+            'summary': summary,
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/reports/<int:report_id>', methods=['GET', 'OPTIONS'])
+def get_single_migration_report(report_id):
+    """UC-40, UC-44 & UC-45: Detailed single migration report."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        report = reporter.get_report(report_id)
+        return jsonify({'success': True, 'data': report})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/reports/summary', methods=['GET', 'OPTIONS'])
+def get_migration_summary_route():
+    """UC-44 (Evaluation Score) & UC-45 (Migration Summary)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        reports = reporter.list_reports(
+            search=request.args.get('search', ''),
+            status=request.args.get('status', ''),
+            scope=request.args.get('scope', ''),
+            min_score=request.args.get('min_score'),
+            date_from=request.args.get('date_from', ''),
+            date_to=request.args.get('date_to', ''),
+        )
+        summary = reporter.compute_summary_and_scores(reports)
+        return jsonify({'success': True, 'data': summary})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/reports/history', methods=['GET', 'OPTIONS'])
+def get_migration_history_route():
+    """UC-43: View Migration History."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        limit = int(request.args.get('limit', 30))
+        history = reporter.get_migration_history(limit=limit)
+        return jsonify({'success': True, 'history': history})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/reports/export', methods=['GET', 'OPTIONS'])
+def export_migration_report_route():
+    """UC-42: Export Migration Report (CSV, JSON, or HTML)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        fmt = request.args.get('format', 'csv')
+        report_id = request.args.get('report_id')
+        filters = {
+            'search': request.args.get('search', ''),
+            'status': request.args.get('status', ''),
+            'scope': request.args.get('scope', ''),
+            'min_score': request.args.get('min_score', ''),
+            'date_from': request.args.get('date_from', ''),
+            'date_to': request.args.get('date_to', ''),
+        }
+        payload_bytes, mime_type, download_name = reporter.export_reports(
+            fmt=fmt,
+            report_id=report_id,
+            filters=filters,
+        )
+        return send_file(
+            io.BytesIO(payload_bytes),
+            mimetype=mime_type,
+            as_attachment=True,
+            download_name=download_name,
         )
     except LookupError as e:
         return jsonify({'success': False, 'error': str(e)}), 404

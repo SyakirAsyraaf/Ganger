@@ -57,8 +57,8 @@ export default function Sidebar() {
               <NavLink to="/team" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                 <div className="nav-link-inner"><I.TeamIcon />Team Progress</div>
               </NavLink>
-              <NavLink to="/verifier" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                <div className="nav-link-inner"><I.VerifyIcon />Code Verifier</div>
+              <NavLink to="/verification" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <div className="nav-link-inner"><I.VerifyIcon />Code Verification</div>
               </NavLink>
             </div>
 
