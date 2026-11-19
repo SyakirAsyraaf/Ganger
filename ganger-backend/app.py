@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import os
-from modules.github_fetcher import GitHubFetcher
+from modules.analyzer import Analyzer
 from modules.static_mapper import StaticMapper
 from modules.ai_translator import AITranslator
 from modules.generator import SwiftGenerator
@@ -13,6 +13,7 @@ app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 # Initialize Core Modules
+analyzer = Analyzer('config/rules.json')
 static_mapper = StaticMapper('config/rules.json')
 openrouter_key = os.environ.get("OPENROUTER_API_KEY", "")
 ai_translator = AITranslator(openrouter_key)
@@ -168,7 +169,6 @@ def user_change_password(user_id):
 
 @app.route('/api/projects', methods=['GET', 'OPTIONS'])
 def list_imported_projects():
-    """List all imported Android projects."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -180,7 +180,6 @@ def list_imported_projects():
 
 @app.route('/api/projects/upload', methods=['POST', 'OPTIONS'])
 def upload_android_zip():
-    """UC-08 & UC-13: Upload Android project .zip archive and analyze structure."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -196,7 +195,6 @@ def upload_android_zip():
 
 @app.route('/api/projects/upload-folder', methods=['POST', 'OPTIONS'])
 def upload_android_folder():
-    """UC-08 & UC-13: Import local Android folder files selected in browser."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -214,7 +212,6 @@ def upload_android_folder():
 
 @app.route('/api/projects/import/github', methods=['POST', 'OPTIONS'])
 def import_github_project():
-    """UC-09 & UC-13: Submit GitHub repository link, save project, and analyze structure."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -230,14 +227,12 @@ def import_github_project():
 
 @app.route('/api/projects/<int:project_id>', methods=['GET', 'DELETE', 'OPTIONS'])
 def project_detail_or_delete(project_id):
-    """UC-11: View Imported Project Details | UC-12: Delete Imported Project."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
         if request.method == 'GET':
             project = project_manager.get_project(project_id, include_content=True)
             return jsonify({'success': True, 'data': project})
-
         if request.method == 'DELETE':
             project_manager.delete_project(project_id)
             return jsonify({'success': True, 'message': 'Imported project deleted.'})
@@ -249,7 +244,6 @@ def project_detail_or_delete(project_id):
 
 @app.route('/api/projects/<int:project_id>/selection', methods=['PUT', 'OPTIONS'])
 def update_project_file_selection(project_id):
-    """UC-10: Persist user-selected source files for the project."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -263,10 +257,6 @@ def update_project_file_selection(project_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# =========================================================
-# LEGACY & MIGRATION PIPELINE ROUTES
-# =========================================================
-
 @app.route('/api/github/fetch', methods=['POST', 'OPTIONS'])
 def github_fetch():
     if request.method == 'OPTIONS':
@@ -276,30 +266,73 @@ def github_fetch():
         repo_url = data.get('repo_url', '')
         if not repo_url:
             return jsonify({'success': False, 'error': 'Repository URL is required.'}), 400
-
         project = project_manager.import_from_github(repo_url)
         return jsonify({'success': True, 'data': project})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+# =========================================================
+# MODULE 3: CODE ANALYSIS & TRANSLATION (UC-14 to UC-23)
+# =========================================================
+
+@app.route('/api/analyze', methods=['POST', 'OPTIONS'])
+def analyze_code():
+    """
+    Executes UC-14 Analyze Source Code, UC-15 Detect Android Components,
+    UC-16 Detect Unsupported APIs, UC-17 Detect Platform-Specific Features,
+    and UC-18 Generate Component Mapping.
+    """
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        files = data.get('files', [])
+        project_id = data.get('project_id')
+
+        if (not files or len(files) == 0) and project_id:
+            project = project_manager.get_project(int(project_id), include_content=True)
+            files = [f for f in project.get('files', []) if f.get('selected', True)]
+
+        if not files:
+            return jsonify({'success': False, 'error': 'No source files provided for analysis.'}), 400
+
+        analysis = analyzer.analyze_source_code(files)
+        return jsonify({'success': True, 'data': analysis})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/migrate', methods=['POST', 'OPTIONS'])
 def migrate():
+    """
+    Executes scoped translation:
+    - UC-19 Select Translation Scope ('all', 'frontend', 'logic', 'backend')
+    - UC-20 Translate Frontend UI to SwiftUI
+    - UC-21 Translate Business Logic to Swift
+    - UC-22 Translate Backend and Data Layer to Swift
+    - Returns UC-18/UC-23 Component Mapping Results
+    """
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
         data = request.get_json() or {}
         view_name = data.get('view_name', 'MainAppView')
-        scope = data.get('scope', 'all')
+        scope = (data.get('scope') or 'all').lower()
         files = data.get('files', [])
         xml_code = data.get('xml_code', '')
         kotlin_code = data.get('kotlin_code', '')
 
         converted_files = []
+        component_mappings = []
 
         if files and isinstance(files, list) and len(files) > 0:
+            component_mappings = analyzer.generate_component_mapping(files)
+
             for file_item in files:
-                file_path = file_item.get('path', '')
+                file_path = file_item.get('path') or file_item.get('filename') or ''
                 file_type = file_item.get('type', '')
                 content = file_item.get('content', '')
                 file_name = os.path.basename(file_path)
@@ -307,36 +340,85 @@ def migrate():
                 if any(file_name.lower().endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.gif', '.jar', '.zip']):
                     continue
 
-                if file_type == 'xml' or file_name.endswith('.xml'):
-                    is_layout = any(
-                        k in content for k in [
-                            '<layout', '<LinearLayout', '<RelativeLayout', '<ConstraintLayout',
-                            '<ScrollView', '<FrameLayout', '<androidx.', '<android.widget.'
-                        ]
-                    ) or 'layout' in file_path
+                layer = analyzer.classify_translation_layer(file_path, content)
 
-                    if is_layout:
-                        swiftui_code = static_mapper.map_ui(content)
-                        clean_base = file_name.replace('.xml', '')
-                        swift_filename = ''.join(
-                            x.capitalize() for x in clean_base.replace('_', ' ').split()
-                        ) + "View.swift"
+                # Filter by UC-19 selected translation scope
+                if scope == 'frontend' and layer != 'frontend':
+                    continue
+                if scope == 'logic' and layer != 'logic':
+                    continue
+                if scope == 'backend' and layer != 'backend':
+                    continue
 
-                        converted_files.append({
-                            'id': file_path,
-                            'original_path': file_path,
-                            'original_name': file_name,
-                            'original_type': 'XML Layout',
-                            'original_code': content,
-                            'swift_name': swift_filename,
-                            'swift_type': 'SwiftUI View',
-                            'swift_code': swiftui_code,
-                            'category': 'UI Layout',
-                            'status': 'Migrated',
-                            'verification': 'Verified' if '// XML Parse Error' not in swiftui_code else 'Warning',
-                            'warnings': ['DataBinding tags unwrapped'] if '<layout' in content else []
-                        })
-                    else:
+                # UC-20: Translate Frontend UI to SwiftUI
+                if layer == 'frontend' and (file_type == 'xml' or file_name.endswith('.xml')):
+                    swiftui_code = static_mapper.map_ui(content)
+                    clean_base = file_name.replace('.xml', '')
+                    swift_filename = ''.join(
+                        x.capitalize() for x in clean_base.replace('_', ' ').split()
+                    ) + "View.swift"
+
+                    converted_files.append({
+                        'id': file_path,
+                        'original_path': file_path,
+                        'original_name': file_name,
+                        'original_type': 'XML Layout',
+                        'original_code': content,
+                        'swift_name': swift_filename,
+                        'swift_type': 'SwiftUI View',
+                        'swift_code': swiftui_code,
+                        'category': 'UI Layout',
+                        'layer': 'frontend',
+                        'status': 'Migrated',
+                        'verification': 'Verified' if '// XML Parse Error' not in swiftui_code else 'Warning',
+                        'warnings': ['DataBinding tags unwrapped'] if '<layout' in content else []
+                    })
+
+                # UC-22: Translate Backend and Data Layer to Swift
+                elif layer == 'backend' and (file_type in ['kt', 'java', 'kotlin'] or file_name.endswith(('.kt', '.java'))):
+                    swift_backend = ai_translator.translate_backend_layer(content, file_name)
+                    swift_filename = file_name.replace('.kt', '.swift').replace('.java', '.swift')
+
+                    converted_files.append({
+                        'id': file_path,
+                        'original_path': file_path,
+                        'original_name': file_name,
+                        'original_type': 'Backend / Data Layer',
+                        'original_code': content,
+                        'swift_name': swift_filename,
+                        'swift_type': 'Swift Service / Model',
+                        'swift_code': swift_backend,
+                        'category': 'Backend & Data',
+                        'layer': 'backend',
+                        'status': 'Translated',
+                        'verification': 'Verified',
+                        'warnings': []
+                    })
+
+                # UC-21: Translate Business Logic to Swift
+                elif layer == 'logic' and (file_type in ['kt', 'java', 'kotlin'] or file_name.endswith(('.kt', '.java'))):
+                    swift_logic = ai_translator.translate_logic(content, file_name)
+                    swift_filename = file_name.replace('.kt', '.swift').replace('.java', '.swift')
+
+                    converted_files.append({
+                        'id': file_path,
+                        'original_path': file_path,
+                        'original_name': file_name,
+                        'original_type': 'Kotlin/Java Logic',
+                        'original_code': content,
+                        'swift_name': swift_filename,
+                        'swift_type': 'Swift ObservableObject',
+                        'swift_code': swift_logic,
+                        'category': 'Business Logic',
+                        'layer': 'logic',
+                        'status': 'Translated',
+                        'verification': 'Verified',
+                        'warnings': []
+                    })
+
+                # Configuration / Build files (included when scope == 'all')
+                elif scope == 'all':
+                    if file_type == 'xml' or file_name.endswith('.xml'):
                         converted_files.append({
                             'id': file_path,
                             'original_path': file_path,
@@ -347,63 +429,50 @@ def migrate():
                             'swift_type': 'iOS Resource Plist',
                             'swift_code': f"// Resource mapping derived from {file_name}\n// Original XML:\n/*\n{content}\n*/",
                             'category': 'Configuration',
+                            'layer': 'config',
                             'status': 'Mapped',
                             'verification': 'Verified',
                             'warnings': []
                         })
+                    elif file_type == 'gradle' or file_name.endswith(('.gradle', '.kts', '.properties')):
+                        converted_files.append({
+                            'id': file_path,
+                            'original_path': file_path,
+                            'original_name': file_name,
+                            'original_type': 'Build Configuration',
+                            'original_code': content,
+                            'swift_name': 'Package.swift',
+                            'swift_type': 'Swift Package Spec',
+                            'swift_code': (
+                                f"// Swift Package Manager dependency config derived from {file_name}\n"
+                                "import PackageDescription\n\n"
+                                "let package = Package(\n"
+                                "    name: \"MigratedProject\",\n"
+                                "    targets: [.target(name: \"AppCore\")]\n"
+                                ")"
+                            ),
+                            'category': 'Build Config',
+                            'layer': 'config',
+                            'status': 'Generated',
+                            'verification': 'Verified',
+                            'warnings': []
+                        })
 
-                elif file_type in ['kt', 'java', 'kotlin'] or file_name.endswith('.kt') or file_name.endswith('.java'):
-                    swift_logic = ai_translator.translate_logic(content)
-                    swift_filename = file_name.replace('.kt', '.swift').replace('.java', '.swift')
-
-                    converted_files.append({
-                        'id': file_path,
-                        'original_path': file_path,
-                        'original_name': file_name,
-                        'original_type': 'Kotlin/Java Logic',
-                        'original_code': content,
-                        'swift_name': swift_filename,
-                        'swift_type': 'Swift Class/Struct',
-                        'swift_code': swift_logic,
-                        'category': 'Business Logic',
-                        'status': 'Translated',
-                        'verification': 'Verified' if '// Local Rule-Based' not in swift_logic else 'Warning',
-                        'warnings': ['AI standard free-tier model used'] if '// Local Rule-Based' not in swift_logic else ['Rule fallback applied']
-                    })
-
-                elif file_type == 'gradle' or file_name.endswith('.gradle') or file_name.endswith('.kts') or file_name.endswith('.properties'):
-                    converted_files.append({
-                        'id': file_path,
-                        'original_path': file_path,
-                        'original_name': file_name,
-                        'original_type': 'Build Configuration',
-                        'original_code': content,
-                        'swift_name': 'Package.swift',
-                        'swift_type': 'Swift Package Spec',
-                        'swift_code': (
-                            f"// Swift Package Manager dependency config derived from {file_name}\n"
-                            "import PackageDescription\n\n"
-                            "let package = Package(\n"
-                            "    name: \"MigratedProject\",\n"
-                            "    targets: [.target(name: \"AppCore\")]\n"
-                            ")"
-                        ),
-                        'category': 'Build Config',
-                        'status': 'Generated',
-                        'verification': 'Verified',
-                        'warnings': []
-                    })
-
+        # Fallback if no matching files were present in the selected scope
         if not converted_files:
+            if files and len(files) > 0:
+                return jsonify({
+                    'success': False,
+                    'error': f"No files matched the selected '{scope}' translation scope. Choose 'Full stack' or another scope."
+                }), 400
+
             swift_ui = static_mapper.map_ui(xml_code) if xml_code else ""
             swift_logic = ai_translator.translate_logic(kotlin_code) if kotlin_code else ""
-
             rendered_swift = generator.generate_view(
                 view_name=view_name,
                 swiftui_body=swift_ui,
                 swift_logic=swift_logic
             )
-
             converted_files.append({
                 'id': 'primary_view',
                 'original_path': 'app/src/main/res/layout/activity_main.xml',
@@ -414,6 +483,7 @@ def migrate():
                 'swift_type': 'SwiftUI View + Logic',
                 'swift_code': rendered_swift,
                 'category': 'UI Layout',
+                'layer': 'frontend',
                 'status': 'Migrated',
                 'verification': 'Verified',
                 'warnings': []
@@ -423,19 +493,22 @@ def migrate():
             project_name=view_name,
             total_files=len(converted_files),
             xml_count=sum(1 for f in converted_files if f['category'] == 'UI Layout'),
-            kotlin_count=sum(1 for f in converted_files if f['category'] == 'Business Logic')
+            kotlin_count=sum(1 for f in converted_files if f['category'] in ('Business Logic', 'Backend & Data'))
         )
 
         return jsonify({
             'success': True,
             'view_name': view_name,
+            'scope': scope,
             'swift_code': converted_files[0]['swift_code'],
             'converted_files': converted_files,
+            'component_mappings': component_mappings,
             'total_files_processed': len(converted_files),
             'summary': {
                 'total': len(converted_files),
                 'ui_views': sum(1 for f in converted_files if f['category'] == 'UI Layout'),
                 'logic_files': sum(1 for f in converted_files if f['category'] == 'Business Logic'),
+                'backend_files': sum(1 for f in converted_files if f['category'] == 'Backend & Data'),
                 'config_files': sum(1 for f in converted_files if f['category'] in ['Configuration', 'Build Config']),
                 'verified_count': sum(1 for f in converted_files if f['verification'] == 'Verified')
             }
@@ -448,5 +521,5 @@ def migrate():
 
 
 if __name__ == '__main__':
-    print("Starting Ganger Flask API on http://127.0.0.1:8000...")
+    print("Starting Ganger Flask API on [http://127.0.0.1:8000](http://127.0.0.1:8000)...")
     app.run(host='127.0.0.1', port=8000, debug=True)

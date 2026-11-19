@@ -96,7 +96,25 @@ export const deleteImportedProject = async (projectId) => {
   return true;
 };
 
-// Execute Migration Pipeline (used by Preview.jsx)
+// MODULE 3 (UC-14 to UC-18): Analyze Source Code, Components, Unsupported APIs, Platform Features & Mappings
+export const analyzeProjectCode = async ({ project_id, files }) => {
+  const response = await fetch(`${API_BASE_URL}/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      project_id: project_id || null,
+      files: files || [],
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to analyze Android source code.");
+  }
+  return data.data;
+};
+
+// MODULE 3 (UC-19 to UC-23): Execute Scoped Translation Pipeline
 export const migrateProject = async ({ view_name, scope, files, xml_code, kotlin_code }) => {
   const response = await fetch(`${API_BASE_URL}/migrate`, {
     method: "POST",
@@ -122,6 +140,7 @@ export const migrateProject = async ({ view_name, scope, files, xml_code, kotlin
     ...data,
     generated_code: data.generated_code || data.swift_code || "",
     converted_files: list,
+    component_mappings: Array.isArray(data.component_mappings) ? data.component_mappings : [],
     metrics: data.metrics || {
       duration_seconds: 0,
       quality_score: list.length ? Math.round((verified / list.length) * 100) : 0,
