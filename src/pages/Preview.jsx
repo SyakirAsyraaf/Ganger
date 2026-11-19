@@ -1136,11 +1136,25 @@ export default function Preview() {
           </Panel>
         </div>
 
+        // In src/pages/Preview.jsx (update the bottom navigation button):
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24 }}>
           <button className="btn-sm btn-sm-secondary" onClick={() => nav('/analysis')}>
             ← Back to Analysis
           </button>
-          <button className="btn-sm btn-sm-primary" onClick={() => nav('/generation')}>
+          <button
+            className="btn-sm btn-sm-primary"
+            onClick={() =>
+              nav('/generation', {
+                state: {
+                  projectId: location.state?.projectId || null,
+                  repoName,
+                  scope,
+                  files: resolveSourceFiles(),
+                  convertedFiles: files,
+                },
+              })
+            }
+          >
             Continue to iOS Project Generation →
           </button>
         </div>

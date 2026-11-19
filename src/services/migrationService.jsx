@@ -199,3 +199,115 @@ export const migrateProject = async ({ view_name, scope, files, xml_code, kotlin
     },
   };
 };
+
+// =========================================================
+// MODULE 5: iOS PROJECT GENERATION (UC-28 to UC-31)
+// =========================================================
+
+// UC-28: Generate complete iOS Project (Xcode + SwiftPM + SwiftUI App)
+export const generateIOSProject = async ({
+  source_project_id,
+  app_name,
+  bundle_id,
+  ios_target,
+  scope,
+  converted_files,
+  files,
+  revision,
+}) => {
+  const response = await fetch(`${API_BASE_URL}/ios-projects/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      source_project_id: source_project_id || null,
+      app_name: app_name || "MigratedIOSApp",
+      bundle_id: bundle_id || "",
+      ios_target: ios_target || "17.0",
+      scope: scope || "all",
+      converted_files: converted_files || [],
+      files: files || [],
+      revision: revision || 1,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to generate iOS project.");
+  }
+  return data;
+};
+
+// UC-31: List all generated iOS project builds
+export const fetchGeneratedProjects = async () => {
+  const response = await fetch(`${API_BASE_URL}/ios-projects`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to fetch generated iOS projects.");
+  }
+  return data.projects || [];
+};
+
+// UC-31: View Generated Project Details
+export const fetchGeneratedProjectDetails = async (genId) => {
+  const response = await fetch(`${API_BASE_URL}/ios-projects/${genId}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load generated project details.");
+  }
+  return data.data;
+};
+
+// UC-29: Download Generated iOS Project (.zip)
+export const downloadGeneratedIOSProject = async (genId, fallbackFileName = "MigratedIOSApp_iOS.zip") => {
+  const response = await fetch(`${API_BASE_URL}/ios-projects/${genId}/download`);
+  if (!response.ok) {
+    let errMsg = "Failed to download generated iOS project.";
+    try {
+      const errJson = await response.json();
+      errMsg = errJson.error || errMsg;
+    } catch {
+      // ignore json parse failure
+    }
+    throw new Error(errMsg);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match ? match[1] : fallbackFileName;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+  return true;
+};
+
+// UC-30: Re-run Migration and rebuild iOS Project
+export const rerunIOSMigration = async (
+  genId,
+  { app_name, bundle_id, ios_target, scope, source_project_id, files }
+) => {
+  const response = await fetch(`${API_BASE_URL}/ios-projects/${genId}/rerun`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      app_name,
+      bundle_id,
+      ios_target,
+      scope,
+      source_project_id: source_project_id || null,
+      files: files || [],
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to re-run migration.");
+  }
+  return data;
+};
