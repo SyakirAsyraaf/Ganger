@@ -96,7 +96,7 @@ export const deleteImportedProject = async (projectId) => {
   return true;
 };
 
-// MODULE 3 (UC-14 to UC-18): Analyze Source Code, Components, Unsupported APIs, Platform Features & Mappings
+// MODULE 3 (UC-14 to UC-18): Analyze Source Code
 export const analyzeProjectCode = async ({ project_id, files }) => {
   const response = await fetch(`${API_BASE_URL}/analyze`, {
     method: "POST",
@@ -114,7 +114,59 @@ export const analyzeProjectCode = async ({ project_id, files }) => {
   return data.data;
 };
 
-// MODULE 3 (UC-19 to UC-23): Execute Scoped Translation Pipeline
+// MODULE 4 (UC-24): Generate SwiftUI Layout & Interactive UI Tree from XML
+export const generateSwiftUILayout = async ({ xml_code, view_name }) => {
+  const response = await fetch(`${API_BASE_URL}/ui/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      xml_code: xml_code || "",
+      view_name: view_name || "MigratedView",
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to generate SwiftUI layout.");
+  }
+  return data.data;
+};
+
+// MODULE 4 (UC-27): Download all generated SwiftUI views as a ZIP archive
+export const downloadSwiftUIBundle = async (swiftFiles, bundleName = "SwiftUI_Views") => {
+  const response = await fetch(`${API_BASE_URL}/ui/download-bundle`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      files: swiftFiles,
+      bundle_name: bundleName,
+    }),
+  });
+
+  if (!response.ok) {
+    let errMsg = "Failed to download SwiftUI bundle.";
+    try {
+      const errJson = await response.json();
+      errMsg = errJson.error || errMsg;
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(errMsg);
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${bundleName}.zip`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+  return true;
+};
+
+// MODULE 3 & 4: Execute Scoped Translation Pipeline
 export const migrateProject = async ({ view_name, scope, files, xml_code, kotlin_code }) => {
   const response = await fetch(`${API_BASE_URL}/migrate`, {
     method: "POST",

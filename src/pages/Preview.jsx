@@ -6,10 +6,21 @@ import Stepper from '../components/Stepper'
 import Panel from '../components/Panel'
 import StatusPill from '../components/StatusPill'
 import * as I from '../components/Icons'
-import { migrateProject } from '../services/migrationService'
+import {
+  migrateProject,
+  generateSwiftUILayout,
+  downloadSwiftUIBundle,
+} from '../services/migrationService'
 
 function fileId(file, index) {
-  return file?.id || file?.path || file?.filename || file?.original_path || file?.original_name || `file-${index}`
+  return (
+    file?.id ||
+    file?.path ||
+    file?.filename ||
+    file?.original_path ||
+    file?.original_name ||
+    `file-${index}`
+  )
 }
 
 function normalizeFile(file, index) {
@@ -30,9 +41,13 @@ function normalizeFile(file, index) {
     original_name: name,
     original_type: file.original_type || file.type || 'file',
     original_code: file.original_code || file.content || '',
-    swift_name: file.swift_name || name.replace(/\.(xml|kt|java|gradle|kts|properties)$/i, '.swift'),
+    swift_name:
+      file.swift_name ||
+      name.replace(/\.(xml|kt|java|gradle|kts|properties)$/i, '.swift'),
     swift_type: file.swift_type || (isXml ? 'SwiftUI View' : 'Swift'),
     swift_code: file.swift_code || '',
+    ui_tree: file.ui_tree || null,
+    widget_count: file.widget_count || 0,
     category:
       file.category ||
       (inferredLayer === 'backend'
@@ -43,6 +58,59 @@ function normalizeFile(file, index) {
     layer: inferredLayer,
     verification: file.verification || 'Pending',
   }
+}
+
+// Lightweight SwiftUI syntax highlighter for UC-25 Code Preview
+function renderHighlightedSwiftLine(line) {
+  const trimmed = line.trim()
+  if (trimmed.startsWith('//')) {
+    return <span className="cm">{line}</span>
+  }
+
+  const parts = line.split(
+    /(\b(?:import|struct|var|let|func|private|public|final|class|return|if|else|for|in|some|async|await|try|throw)\b|@\w+|"[^"]*"|\b(?:View|Text|VStack|HStack|ZStack|ScrollView|NavigationStack|Button|TextField|SecureField|Toggle|Slider|ProgressView|Image|List|Label|Divider|Spacer|Color|String|Bool|Double|Int|URL|URLSession|ObservableObject)\b)/g
+  )
+
+  return parts.map((part, i) => {
+    if (!part) return null
+    if (
+      /^(import|struct|var|let|func|private|public|final|class|return|if|else|for|in|some|async|await|try|throw)$/.test(
+        part
+      )
+    ) {
+      return (
+        <span key={i} className="kw">
+          {part}
+        </span>
+      )
+    }
+    if (part.startsWith('@')) {
+      return (
+        <span key={i} className="at">
+          {part}
+        </span>
+      )
+    }
+    if (part.startsWith('"') && part.endsWith('"')) {
+      return (
+        <span key={i} className="st">
+          {part}
+        </span>
+      )
+    }
+    if (
+      /^(View|Text|VStack|HStack|ZStack|ScrollView|NavigationStack|Button|TextField|SecureField|Toggle|Slider|ProgressView|Image|List|Label|Divider|Spacer|Color|String|Bool|Double|Int|URL|URLSession|ObservableObject)$/.test(
+        part
+      )
+    ) {
+      return (
+        <span key={i} className="ty">
+          {part}
+        </span>
+      )
+    }
+    return <span key={i}>{part}</span>
+  })
 }
 
 export default function Preview() {
@@ -57,10 +125,27 @@ export default function Preview() {
   const [error, setError] = useState('')
   const [metrics, setMetrics] = useState({ duration: 0, score: 0 })
 
+  // UC-25: Code Preview Controls
+  const [showSourceDiff, setShowSourceDiff] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
+  const [editableXml, setEditableXml] = useState('')
+  const [isEditingXml, setIsEditingXml] = useState(false)
+  const [generatingLayout, setGeneratingLayout] = useState(false)
+
+  // UC-26: Interactive Generated iOS Interface Preview State
+  const [darkMode, setDarkMode] = useState(false)
+  const [deviceModel, setDeviceModel] = useState('iphone15') // 'iphone15' | 'iphonese'
+  const [simInputs, setSimInputs] = useState({})
+  const [simToggles, setSimToggles] = useState({})
+  const [simSliders, setSimSliders] = useState({})
+  const [simToast, setSimToast] = useState('')
+
   const scope = location.state?.scope || 'all'
   const repoName = location.state?.repoName || 'Project'
 
   const activeFile = files.find((f) => f.id === selectedId) || files[0] || null
+  const isActiveUiLayout =
+    activeFile?.category === 'UI Layout' || activeFile?.layer === 'frontend'
 
   const resolveSourceFiles = () => {
     const fromState = location.state?.files || []
@@ -126,7 +211,9 @@ export default function Preview() {
 
       const list = (res.converted_files || []).map(normalizeFile)
       setFiles(list)
-      setMappings(res.component_mappings || location.state?.analysisResult?.component_mappings || [])
+      setMappings(
+        res.component_mappings || location.state?.analysisResult?.component_mappings || []
+      )
 
       if (list.length > 0) {
         setSelectedId((current) =>
@@ -163,6 +250,13 @@ export default function Preview() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    if (activeFile) {
+      setEditableXml(activeFile.original_code || '')
+      setSimToast('')
+    }
+  }, [activeFile?.id])
+
   const onPickFile = (id) => {
     setSelectedId(id)
     const file = files.find((f) => f.id === id)
@@ -176,6 +270,372 @@ export default function Preview() {
     }
   }
 
+  // UC-24: Generate / Regenerate SwiftUI Layout from current XML
+  const handleRegenerateSwiftUI = async () => {
+    if (!activeFile) return
+    const xmlSource = isEditingXml ? editableXml : activeFile.original_code
+    if (!xmlSource || !xmlSource.trim()) return
+
+    setGeneratingLayout(true)
+    setError('')
+    try {
+      const structBase = activeFile.swift_name.replace(/\.swift$/i, '')
+      const result = await generateSwiftUILayout({
+        xml_code: xmlSource,
+        view_name: structBase,
+      })
+
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === activeFile.id
+            ? {
+                ...f,
+                original_code: xmlSource,
+                swift_code: result.swift_code,
+                ui_tree: result.ui_tree,
+                widget_count: result.widget_count,
+              }
+            : f
+        )
+      )
+      setIsEditingXml(false)
+    } catch (err) {
+      setError(err.message || 'Failed to generate SwiftUI layout.')
+    } finally {
+      setGeneratingLayout(false)
+    }
+  }
+
+  // UC-25: Copy Generated SwiftUI Code
+  const handleCopySwiftCode = async () => {
+    if (!activeFile?.swift_code) return
+    try {
+      await navigator.clipboard.writeText(activeFile.swift_code)
+      setCopiedCode(true)
+      setTimeout(() => setCopiedCode(false), 2000)
+    } catch {
+      setCopiedCode(false)
+    }
+  }
+
+  // UC-27: Download Single Generated SwiftUI File (.swift)
+  const handleDownloadSingleSwift = () => {
+    if (!activeFile?.swift_code) return
+    const filename = activeFile.swift_name || 'GeneratedView.swift'
+    const blob = new Blob([activeFile.swift_code], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
+  // UC-27: Download All Generated SwiftUI Files (.zip)
+  const handleDownloadAllSwiftUI = async () => {
+    const swiftFiles = files.filter((f) => f.swift_code && f.swift_name.endsWith('.swift'))
+    if (swiftFiles.length === 0) return
+    try {
+      await downloadSwiftUIBundle(
+        swiftFiles,
+        `${String(repoName).replace(/[^a-zA-Z0-9_-]/g, '') || 'Ganger'}_SwiftUI`
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to download SwiftUI archive.')
+    }
+  }
+
+  // UC-26: Recursive Renderer for Interactive Generated iOS Interface
+  const triggerSimFeedback = (msg) => {
+    setSimToast(msg)
+    setTimeout(() => setSimToast(''), 2400)
+  }
+
+  const renderSimulatedNode = (node, key = 'root') => {
+    if (!node) return null
+
+    if (node.type === 'VStack' || node.type === 'Card') {
+      const isCard = node.type === 'Card'
+      return (
+        <div
+          key={key}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            padding: isCard ? 12 : 0,
+            borderRadius: isCard ? 12 : 0,
+            background: isCard
+              ? darkMode
+                ? '#1F2937'
+                : '#F8FAFC'
+              : node.bgColor || 'transparent',
+            border: isCard
+              ? `1px solid ${darkMode ? '#374151' : '#E5E7EB'}`
+              : 'none',
+          }}
+        >
+          {(node.children || []).map((child, idx) =>
+            renderSimulatedNode(child, `${key}-${idx}`)
+          )}
+        </div>
+      )
+    }
+
+    if (node.type === 'HStack') {
+      return (
+        <div
+          key={key}
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          {(node.children || []).map((child, idx) =>
+            renderSimulatedNode(child, `${key}-${idx}`)
+          )}
+        </div>
+      )
+    }
+
+    if (node.type === 'Toolbar') {
+      return (
+        <div
+          key={key}
+          style={{
+            fontSize: 14,
+            fontWeight: 700,
+            paddingBottom: 6,
+            borderBottom: `1px solid ${darkMode ? '#374151' : '#F3F4F6'}`,
+            color: darkMode ? '#F9FAFB' : '#0A0A0A',
+          }}
+        >
+          {node.text}
+        </div>
+      )
+    }
+
+    if (node.type === 'Text') {
+      const isHeading = node.variant === 'heading'
+      return (
+        <div
+          key={key}
+          style={{
+            fontSize: isHeading ? 15 : 12,
+            fontWeight: isHeading ? 700 : 400,
+            lineHeight: 1.4,
+            color:
+              node.color || (darkMode ? (isHeading ? '#FFFFFF' : '#D1D5DB') : '#1F2937'),
+          }}
+        >
+          {node.text}
+        </div>
+      )
+    }
+
+    if (node.type === 'TextField') {
+      const val = simInputs[node.id] ?? node.value ?? ''
+      return (
+        <input
+          key={key}
+          type={node.secure ? 'password' : 'text'}
+          value={val}
+          placeholder={node.placeholder || 'Enter value...'}
+          onChange={(e) =>
+            setSimInputs((prev) => ({ ...prev, [node.id]: e.target.value }))
+          }
+          style={{
+            width: '100%',
+            padding: '8px 10px',
+            borderRadius: 8,
+            border: `1px solid ${darkMode ? '#374151' : '#E5E7EB'}`,
+            background: darkMode ? '#1F2937' : '#F9FAFB',
+            color: darkMode ? '#F9FAFB' : '#0A0A0A',
+            fontSize: 12,
+            outline: 'none',
+          }}
+        />
+      )
+    }
+
+    if (node.type === 'Button') {
+      return (
+        <button
+          key={key}
+          type="button"
+          onClick={() => triggerSimFeedback(`SwiftUI Action: ${node.text} tapped`)}
+          style={{
+            width: '100%',
+            padding: '9px 12px',
+            borderRadius: 9,
+            border: 'none',
+            background: node.bgColor || '#7C3AED',
+            color: '#FFFFFF',
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          {node.text}
+        </button>
+      )
+    }
+
+    if (node.type === 'Toggle') {
+      const isOn = simToggles[node.id] ?? Boolean(node.checked)
+      return (
+        <div
+          key={key}
+          onClick={() =>
+            setSimToggles((prev) => ({ ...prev, [node.id]: !isOn }))
+          }
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '6px 2px',
+            cursor: 'pointer',
+            fontSize: 12,
+            color: darkMode ? '#E5E7EB' : '#1F2937',
+          }}
+        >
+          <span>{node.text}</span>
+          <div
+            style={{
+              width: 36,
+              height: 20,
+              borderRadius: 999,
+              background: isOn ? '#7C3AED' : darkMode ? '#4B5563' : '#D1D5DB',
+              padding: 2,
+              transition: 'all 0.15s',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isOn ? 'flex-end' : 'flex-start',
+            }}
+          >
+            <div
+              style={{
+                width: 16,
+                height: 16,
+                borderRadius: '50%',
+                background: '#FFFFFF',
+              }}
+            />
+          </div>
+        </div>
+      )
+    }
+
+    if (node.type === 'Slider') {
+      const sliderVal = simSliders[node.id] ?? 50
+      return (
+        <input
+          key={key}
+          type="range"
+          min={0}
+          max={100}
+          value={sliderVal}
+          onChange={(e) =>
+            setSimSliders((prev) => ({ ...prev, [node.id]: Number(e.target.value) }))
+          }
+          style={{ width: '100%', accentColor: '#7C3AED' }}
+        />
+      )
+    }
+
+    if (node.type === 'ProgressView') {
+      return (
+        <div
+          key={key}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 11,
+            color: '#7C3AED',
+            padding: '4px 0',
+          }}
+        >
+          <span
+            style={{
+              width: 14,
+              height: 14,
+              borderRadius: '50%',
+              border: '2px solid #7C3AED',
+              borderTopColor: 'transparent',
+              display: 'inline-block',
+            }}
+          />
+          <span>SwiftUI ProgressView()</span>
+        </div>
+      )
+    }
+
+    if (node.type === 'Image') {
+      return (
+        <div
+          key={key}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '8px 10px',
+            borderRadius: 10,
+            background: darkMode ? '#1F2937' : '#F5F3FF',
+            color: '#7C3AED',
+            fontSize: 11,
+            fontWeight: 600,
+          }}
+        >
+          <span>SF Symbol: {node.symbol}</span>
+        </div>
+      )
+    }
+
+    if (node.type === 'List') {
+      return (
+        <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {(node.items || []).map((itemText, idx) => (
+            <div
+              key={idx}
+              className="ios-card"
+              style={{
+                margin: 0,
+                background: darkMode ? '#1F2937' : '#FAFAFA',
+                color: darkMode ? '#F3F4F6' : '#0A0A0A',
+              }}
+            >
+              <div className="ios-name" style={{ color: darkMode ? '#F9FAFB' : '#0A0A0A' }}>
+                {itemText}
+              </div>
+              <div className="ios-sub">Converted SwiftUI List Row</div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+
+    if (node.type === 'Divider') {
+      return (
+        <hr
+          key={key}
+          style={{
+            border: 'none',
+            borderTop: `1px solid ${darkMode ? '#374151' : '#E5E7EB'}`,
+            margin: '4px 0',
+          }}
+        />
+      )
+    }
+
+    return null
+  }
+
   const fileSpecificMappings = mappings.filter(
     (m) =>
       m.source_path === activeFile?.original_path ||
@@ -183,32 +643,46 @@ export default function Preview() {
   )
   const displayedMappings = fileSpecificMappings.length > 0 ? fileSpecificMappings : mappings
 
-  const leftTitle = activeFile?.original_name || 'MainActivity.kt'
-  const rightTitle = activeFile?.swift_name || 'MainView.swift'
+  const leftTitle = activeFile?.original_name || 'activity_main.xml'
+  const rightTitle = activeFile?.swift_name || 'ActivityMainView.swift'
   const leftCode = activeFile?.original_code || '// No source for this file'
   const rightCode =
     loading && !activeFile?.swift_code
-      ? '// Translating selected files...'
+      ? '// Generating SwiftUI layout & Swift code...'
       : activeFile?.swift_code ||
         (error ? `// Migration Error:\n// ${error}` : '// No Swift output for this file')
+
+  const swiftLines = rightCode.split('\n')
+  const swiftUiFileCount = files.filter((f) => f.swift_name.endsWith('.swift')).length
 
   return (
     <>
       <Topbar
-        title={`Translation & Mapping: ${repoName} (${scope.toUpperCase()})`}
+        title={`UI Translation & Preview: ${repoName}`}
         actions={
-          <button
-            className="btn-sm btn-sm-primary"
-            onClick={() => runMigration(resolveSourceFiles())}
-            disabled={loading}
-          >
-            <I.RefreshIcon /> {loading ? 'Processing...' : 'Re-run Translation'}
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              className="btn-sm btn-sm-secondary"
+              onClick={handleDownloadAllSwiftUI}
+              disabled={swiftUiFileCount === 0}
+            >
+              {I.DownloadIcon && <I.DownloadIcon />}
+              Download All Swift ({swiftUiFileCount})
+            </button>
+            <button
+              className="btn-sm btn-sm-primary"
+              onClick={() => runMigration(resolveSourceFiles())}
+              disabled={loading}
+            >
+              <I.RefreshIcon /> {loading ? 'Processing...' : 'Re-run Translation'}
+            </button>
+          </div>
         }
       />
       <Stepper steps={['Import', 'Analyze', 'Translate', 'Verify']} current={2} />
 
       <div className="page-wrap">
+        {/* Top Toolbar: Layer Tabs + File Picker + Pipeline Metrics */}
         <div
           style={{
             display: 'flex',
@@ -232,14 +706,14 @@ export default function Preview() {
                 onClick={() => selectByTab('ui', files)}
               >
                 <I.DeviceIcon style={{ width: 13, height: 13 }} />
-                UI ➔ SwiftUI (UC-20)
+                UI ➔ SwiftUI (UC-24)
               </div>
               <div
                 className={`tab-item ${activeTab === 'logic' ? 'active' : ''}`}
                 onClick={() => selectByTab('logic', files)}
               >
                 <I.CodeIcon style={{ width: 13, height: 13 }} />
-                Logic ➔ Swift (UC-21)
+                Logic ➔ Swift
               </div>
               <div
                 className={`tab-item ${activeTab === 'backend' ? 'active' : ''}`}
@@ -250,7 +724,7 @@ export default function Preview() {
                 ) : (
                   <I.FolderIcon style={{ width: 13, height: 13 }} />
                 )}
-                Backend/Data ➔ Swift (UC-22)
+                Backend/Data ➔ Swift
               </div>
             </div>
 
@@ -262,12 +736,12 @@ export default function Preview() {
                 disabled={files.length === 0}
                 style={{
                   fontSize: 12,
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                  fontFamily: 'JetBrains Mono, monospace',
                   padding: '6px 10px',
                   borderRadius: 6,
                   border: '1px solid #E5E5E5',
                   background: '#fff',
-                  maxWidth: 360,
+                  maxWidth: 340,
                 }}
               >
                 {files.map((file) => (
@@ -299,50 +773,307 @@ export default function Preview() {
         </div>
 
         {error && (
-          <div style={{ color: '#EF4444', fontSize: 12, marginTop: -8, marginBottom: 12 }}>
+          <div
+            style={{
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#DC2626',
+              fontSize: 12,
+              padding: '8px 12px',
+              borderRadius: 6,
+              marginBottom: 14,
+            }}
+          >
             {error}
           </div>
         )}
 
-        <div className="split-equal">
+        {/* Main Workspace: UC-25 SwiftUI Code Preview (Left) + UC-26 Interactive iOS Interface Preview (Right) */}
+        <div className="split-2">
+          {/* LEFT PANEL: UC-24 & UC-25 Generated SwiftUI Code Preview + Optional Source XML Diff */}
           <Panel
             title={
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span
-                  className={`tree-tag ${
-                    activeFile?.category === 'UI Layout' ? 'tag-xml' : 'tag-kt'
-                  }`}
-                >
-                  {activeFile?.original_type || 'ANDROID SOURCE'}
-                </span>
+                <span className="tree-tag tag-swift">SWIFTUI</span>
                 <span style={{ fontSize: 13, fontWeight: 600, color: '#0A0A0A' }}>
-                  {leftTitle} (Original)
+                  {rightTitle} (UC-25)
                 </span>
               </div>
             }
+            actions={
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-sm btn-sm-secondary"
+                  onClick={() => setShowSourceDiff((v) => !v)}
+                >
+                  {showSourceDiff ? 'Hide Source XML' : 'Compare Source'}
+                </button>
+                {isActiveUiLayout && (
+                  <button
+                    type="button"
+                    className="btn-sm btn-sm-secondary"
+                    onClick={handleRegenerateSwiftUI}
+                    disabled={generatingLayout}
+                  >
+                    {generatingLayout ? 'Generating...' : 'Regenerate UI'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-sm btn-sm-secondary"
+                  onClick={handleCopySwiftCode}
+                  disabled={!activeFile?.swift_code}
+                >
+                  {copiedCode ? 'Copied!' : 'Copy Code'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-sm btn-sm-primary"
+                  onClick={handleDownloadSingleSwift}
+                  disabled={!activeFile?.swift_code}
+                >
+                  Download .swift (UC-27)
+                </button>
+              </div>
+            }
+            noPad
           >
-            <div className="code-view" style={{ minHeight: 460 }}>
-              <pre>{leftCode}</pre>
+            {showSourceDiff && (
+              <div style={{ borderBottom: '1px solid #27272A' }}>
+                <div
+                  style={{
+                    padding: '8px 14px',
+                    background: '#18181B',
+                    color: '#A1A1AA',
+                    fontSize: 11.5,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <span>
+                    Original Android Source: <strong>{leftTitle}</strong>
+                  </span>
+                  {isActiveUiLayout && (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="btn-sm btn-sm-secondary"
+                        style={{ padding: '3px 8px', fontSize: 11 }}
+                        onClick={() => setIsEditingXml((v) => !v)}
+                      >
+                        {isEditingXml ? 'Cancel Edit' : 'Edit XML & Re-generate'}
+                      </button>
+                      {isEditingXml && (
+                        <button
+                          type="button"
+                          className="btn-sm btn-sm-primary"
+                          style={{ padding: '3px 8px', fontSize: 11 }}
+                          onClick={handleRegenerateSwiftUI}
+                          disabled={generatingLayout}
+                        >
+                          Apply XML → SwiftUI
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {isEditingXml ? (
+                  <textarea
+                    value={editableXml}
+                    onChange={(e) => setEditableXml(e.target.value)}
+                    style={{
+                      width: '100%',
+                      minHeight: 180,
+                      background: '#09090B',
+                      color: '#E4E4E7',
+                      fontFamily: 'JetBrains Mono, monospace',
+                      fontSize: 12,
+                      padding: 14,
+                      border: 'none',
+                      outline: 'none',
+                      resize: 'vertical',
+                    }}
+                  />
+                ) : (
+                  <div className="code-view" style={{ maxHeight: 200 }}>
+                    <pre>{leftCode}</pre>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="code-view" style={{ minHeight: 500, maxHeight: 560 }}>
+              {swiftLines.map((line, idx) => (
+                <div className="line" key={idx}>
+                  <span className="ln">{idx + 1}</span>
+                  <span style={{ whiteSpace: 'pre' }}>{renderHighlightedSwiftLine(line)}</span>
+                </div>
+              ))}
             </div>
           </Panel>
 
+          {/* RIGHT PANEL: UC-26 Preview Generated Interface (Interactive iOS Device Simulator) */}
           <Panel
-            title={
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="tree-tag tag-swift">IOS SWIFT</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: '#0A0A0A' }}>
-                  {rightTitle} (Generated)
-                </span>
+            title="Generated iOS Interface Preview (UC-26)"
+            actions={
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn-sm btn-sm-secondary"
+                  onClick={() =>
+                    setDeviceModel((m) => (m === 'iphone15' ? 'iphonese' : 'iphone15'))
+                  }
+                >
+                  {deviceModel === 'iphone15' ? 'iPhone 15' : 'iPhone SE'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-sm btn-sm-secondary"
+                  onClick={() => setDarkMode((d) => !d)}
+                >
+                  {darkMode ? 'Light' : 'Dark'}
+                </button>
               </div>
             }
           >
-            <div className="code-view" style={{ minHeight: 460 }}>
-              <pre>{rightCode}</pre>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div
+                className="phone"
+                style={{
+                  width: deviceModel === 'iphone15' ? 286 : 258,
+                  borderRadius: deviceModel === 'iphone15' ? 34 : 24,
+                  transition: 'all 0.2s',
+                }}
+              >
+                <div
+                  className="phone-screen"
+                  style={{
+                    background: darkMode ? '#111827' : '#FFFFFF',
+                    color: darkMode ? '#F9FAFB' : '#0A0A0A',
+                    minHeight: deviceModel === 'iphone15' ? 500 : 440,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <div>
+                    {/* iOS Status Bar */}
+                    <div
+                      className="ios-status"
+                      style={{ color: darkMode ? '#F9FAFB' : '#0A0A0A' }}
+                    >
+                      <span>9:41</span>
+                      <span>5G · 100%</span>
+                    </div>
+
+                    {/* iOS Navigation Bar */}
+                    <div
+                      className="ios-nav-title"
+                      style={{
+                        color: darkMode ? '#F9FAFB' : '#0A0A0A',
+                        borderBottom: `1px solid ${darkMode ? '#1F2937' : '#F3F4F6'}`,
+                        fontSize: 14,
+                      }}
+                    >
+                      {rightTitle.replace(/\.swift$/i, '')}
+                    </div>
+
+                    {/* Interactive SwiftUI Canvas */}
+                    <div
+                      style={{
+                        padding: 14,
+                        maxHeight: 375,
+                        overflowY: 'auto',
+                      }}
+                    >
+                      {activeFile?.ui_tree ? (
+                        renderSimulatedNode(activeFile.ui_tree)
+                      ) : isActiveUiLayout ? (
+                        <div style={{ fontSize: 12, color: '#737373', textAlign: 'center', paddingTop: 40 }}>
+                          Click <strong>Regenerate UI</strong> to render interactive iOS controls.
+                        </div>
+                      ) : (
+                        <div
+                          className="ios-card"
+                          style={{
+                            margin: 0,
+                            background: darkMode ? '#1F2937' : '#F5F3FF',
+                          }}
+                        >
+                          <div
+                            className="ios-name"
+                            style={{ color: darkMode ? '#F9FAFB' : '#0A0A0A', marginBottom: 4 }}
+                          >
+                            Non-UI Swift Module
+                          </div>
+                          <div className="ios-sub" style={{ color: darkMode ? '#D1D5DB' : '#525252' }}>
+                            <strong>{rightTitle}</strong> is a {activeFile?.category || 'Swift'} file.
+                            Select an XML layout file (e.g. <code>activity_main.xml</code>) to interact
+                            with its live SwiftUI screen preview.
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Simulated iOS Action Toast + Home Indicator */}
+                  <div>
+                    {simToast && (
+                      <div
+                        style={{
+                          margin: '0 14px 8px',
+                          padding: '6px 10px',
+                          borderRadius: 8,
+                          background: '#7C3AED',
+                          color: '#FFFFFF',
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          textAlign: 'center',
+                        }}
+                      >
+                        {simToast}
+                      </div>
+                    )}
+                    <div
+                      style={{
+                        padding: '8px 0 10px',
+                        display: 'flex',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 96,
+                          height: 4,
+                          borderRadius: 999,
+                          background: darkMode ? '#4B5563' : '#D1D5DB',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  marginTop: 12,
+                  fontSize: 11.5,
+                  color: '#737373',
+                  textAlign: 'center',
+                }}
+              >
+                {activeFile?.ui_tree
+                  ? `Interactive preview · ${activeFile.widget_count || 0} SwiftUI controls rendered`
+                  : 'Select a UI Layout (.xml) to interact with simulated iOS controls'}
+              </div>
             </div>
           </Panel>
         </div>
 
-        {/* UC-23: View Component Mapping Result */}
+        {/* UC-23: Component Mapping Result Table */}
         <div style={{ marginTop: 24 }}>
           <Panel
             title={`Component Mapping Result (UC-23) · ${
@@ -410,7 +1141,7 @@ export default function Preview() {
             ← Back to Analysis
           </button>
           <button className="btn-sm btn-sm-primary" onClick={() => nav('/generation')}>
-            Continue to Build &amp; Verify →
+            Continue to iOS Project Generation →
           </button>
         </div>
       </div>

@@ -1,6 +1,8 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
+import io
 import os
+import zipfile
 from modules.analyzer import Analyzer
 from modules.static_mapper import StaticMapper
 from modules.ai_translator import AITranslator
@@ -273,16 +275,12 @@ def github_fetch():
 
 
 # =========================================================
-# MODULE 3: CODE ANALYSIS & TRANSLATION (UC-14 to UC-23)
+# MODULE 3 & MODULE 4: CODE ANALYSIS, UI TRANSLATION & PREVIEW
 # =========================================================
 
 @app.route('/api/analyze', methods=['POST', 'OPTIONS'])
 def analyze_code():
-    """
-    Executes UC-14 Analyze Source Code, UC-15 Detect Android Components,
-    UC-16 Detect Unsupported APIs, UC-17 Detect Platform-Specific Features,
-    and UC-18 Generate Component Mapping.
-    """
+    """UC-14 to UC-18: Source code analysis & component mapping."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -305,15 +303,68 @@ def analyze_code():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/ui/generate', methods=['POST', 'OPTIONS'])
+def generate_swiftui_layout():
+    """
+    UC-24: Generate SwiftUI Layout from Android XML.
+    Returns SwiftUI code + structured UI tree for interactive iOS simulator preview (UC-26).
+    """
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        xml_code = data.get('xml_code', '')
+        view_name = data.get('view_name', 'MigratedView')
+
+        if not xml_code or not xml_code.strip():
+            return jsonify({'success': False, 'error': 'Android XML layout content is required.'}), 400
+
+        bundle = static_mapper.generate_swiftui_bundle(xml_code, view_name=view_name)
+        return jsonify({'success': True, 'data': bundle})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/ui/download-bundle', methods=['POST', 'OPTIONS'])
+def download_swiftui_bundle():
+    """
+    UC-27: Download Generated SwiftUI Code bundle (.zip of all generated .swift views).
+    """
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        swift_files = data.get('files', [])
+        bundle_name = data.get('bundle_name', 'SwiftUI_Views')
+
+        if not swift_files:
+            return jsonify({'success': False, 'error': 'No SwiftUI files available to download.'}), 400
+
+        mem_zip = io.BytesIO()
+        with zipfile.ZipFile(mem_zip, mode='w', compression=zipfile.ZIP_DEFLATED) as zf:
+            for item in swift_files:
+                fname = os.path.basename(item.get('swift_name') or 'MigratedView.swift')
+                if not fname.endswith('.swift'):
+                    fname += '.swift'
+                code = item.get('swift_code') or '// Empty SwiftUI file'
+                zf.writestr(fname, code)
+
+        mem_zip.seek(0)
+        safe_zip_name = f"{bundle_name}.zip"
+        return send_file(
+            mem_zip,
+            mimetype='application/zip',
+            as_attachment=True,
+            download_name=safe_zip_name,
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/migrate', methods=['POST', 'OPTIONS'])
 def migrate():
     """
-    Executes scoped translation:
-    - UC-19 Select Translation Scope ('all', 'frontend', 'logic', 'backend')
-    - UC-20 Translate Frontend UI to SwiftUI
-    - UC-21 Translate Business Logic to Swift
-    - UC-22 Translate Backend and Data Layer to Swift
-    - Returns UC-18/UC-23 Component Mapping Results
+    Executes scoped translation (UC-19 to UC-22) and SwiftUI layout/UI tree generation (UC-24).
     """
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
@@ -342,7 +393,6 @@ def migrate():
 
                 layer = analyzer.classify_translation_layer(file_path, content)
 
-                # Filter by UC-19 selected translation scope
                 if scope == 'frontend' and layer != 'frontend':
                     continue
                 if scope == 'logic' and layer != 'logic':
@@ -350,13 +400,16 @@ def migrate():
                 if scope == 'backend' and layer != 'backend':
                     continue
 
-                # UC-20: Translate Frontend UI to SwiftUI
+                # UC-20 & UC-24: Translate Frontend UI to SwiftUI + Interactive UI Tree
                 if layer == 'frontend' and (file_type == 'xml' or file_name.endswith('.xml')):
-                    swiftui_code = static_mapper.map_ui(content)
                     clean_base = file_name.replace('.xml', '')
-                    swift_filename = ''.join(
+                    struct_name = ''.join(
                         x.capitalize() for x in clean_base.replace('_', ' ').split()
-                    ) + "View.swift"
+                    ) + "View"
+                    swift_filename = f"{struct_name}.swift"
+
+                    ui_bundle = static_mapper.generate_swiftui_bundle(content, view_name=struct_name)
+                    swiftui_code = ui_bundle['swift_code']
 
                     converted_files.append({
                         'id': file_path,
@@ -367,11 +420,13 @@ def migrate():
                         'swift_name': swift_filename,
                         'swift_type': 'SwiftUI View',
                         'swift_code': swiftui_code,
+                        'ui_tree': ui_bundle.get('ui_tree'),
+                        'widget_count': ui_bundle.get('widget_count', 0),
                         'category': 'UI Layout',
                         'layer': 'frontend',
                         'status': 'Migrated',
                         'verification': 'Verified' if '// XML Parse Error' not in swiftui_code else 'Warning',
-                        'warnings': ['DataBinding tags unwrapped'] if '<layout' in content else []
+                        'warnings': ui_bundle.get('warnings', []),
                     })
 
                 # UC-22: Translate Backend and Data Layer to Swift
@@ -392,7 +447,7 @@ def migrate():
                         'layer': 'backend',
                         'status': 'Translated',
                         'verification': 'Verified',
-                        'warnings': []
+                        'warnings': [],
                     })
 
                 # UC-21: Translate Business Logic to Swift
@@ -413,10 +468,9 @@ def migrate():
                         'layer': 'logic',
                         'status': 'Translated',
                         'verification': 'Verified',
-                        'warnings': []
+                        'warnings': [],
                     })
 
-                # Configuration / Build files (included when scope == 'all')
                 elif scope == 'all':
                     if file_type == 'xml' or file_name.endswith('.xml'):
                         converted_files.append({
@@ -432,7 +486,7 @@ def migrate():
                             'layer': 'config',
                             'status': 'Mapped',
                             'verification': 'Verified',
-                            'warnings': []
+                            'warnings': [],
                         })
                     elif file_type == 'gradle' or file_name.endswith(('.gradle', '.kts', '.properties')):
                         converted_files.append({
@@ -455,10 +509,9 @@ def migrate():
                             'layer': 'config',
                             'status': 'Generated',
                             'verification': 'Verified',
-                            'warnings': []
+                            'warnings': [],
                         })
 
-        # Fallback if no matching files were present in the selected scope
         if not converted_files:
             if files and len(files) > 0:
                 return jsonify({
@@ -466,7 +519,8 @@ def migrate():
                     'error': f"No files matched the selected '{scope}' translation scope. Choose 'Full stack' or another scope."
                 }), 400
 
-            swift_ui = static_mapper.map_ui(xml_code) if xml_code else ""
+            ui_bundle = static_mapper.generate_swiftui_bundle(xml_code, view_name=view_name) if xml_code else {}
+            swift_ui = ui_bundle.get('swift_code', '')
             swift_logic = ai_translator.translate_logic(kotlin_code) if kotlin_code else ""
             rendered_swift = generator.generate_view(
                 view_name=view_name,
@@ -482,11 +536,13 @@ def migrate():
                 'swift_name': f"{view_name}.swift",
                 'swift_type': 'SwiftUI View + Logic',
                 'swift_code': rendered_swift,
+                'ui_tree': ui_bundle.get('ui_tree'),
+                'widget_count': ui_bundle.get('widget_count', 0),
                 'category': 'UI Layout',
                 'layer': 'frontend',
                 'status': 'Migrated',
                 'verification': 'Verified',
-                'warnings': []
+                'warnings': [],
             })
 
         reporter.log_migration(
@@ -521,5 +577,5 @@ def migrate():
 
 
 if __name__ == '__main__':
-    print("Starting Ganger Flask API on [http://127.0.0.1:8000](http://127.0.0.1:8000)...")
+    print("Starting Ganger Flask API on http://127.0.0.1:8000...")
     app.run(host='127.0.0.1', port=8000, debug=True)
