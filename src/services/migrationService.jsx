@@ -537,3 +537,182 @@ export const exportMigrationReport = async ({
   URL.revokeObjectURL(url);
   return true;
 };
+
+// =========================================================
+// MODULE 8: COLLABORATION AND GROUP MANAGEMENT (UC-46 to UC-52)
+// =========================================================
+
+// List Collaboration Groups accessible to User or Admin
+export const fetchCollaborationGroups = async ({ userId = null, role = "user" } = {}) => {
+  const params = new URLSearchParams();
+  if (userId) params.set("user_id", String(userId));
+  if (role) params.set("role", role);
+
+  const qs = params.toString();
+  const response = await fetch(`${API_BASE_URL}/groups${qs ? `?${qs}` : ""}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load collaboration groups.");
+  }
+  return data.groups || [];
+};
+
+// Inspect Single Collaboration Group Details
+export const fetchCollaborationGroupById = async (groupId) => {
+  const response = await fetch(`${API_BASE_URL}/groups/${groupId}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load collaboration group details.");
+  }
+  return data.data;
+};
+
+// UC-46: Create Collaboration Group (Admin)
+export const createCollaborationGroup = async ({
+  name,
+  description = "",
+  project_id = null,
+  project_name = "",
+  member_ids = [],
+  created_by = "Admin",
+  actor_role = "admin",
+}) => {
+  const response = await fetch(`${API_BASE_URL}/groups`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name,
+      description,
+      project_id,
+      project_name,
+      member_ids,
+      created_by,
+      actor_role,
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to create collaboration group.");
+  }
+  return data.data;
+};
+
+// Update Collaboration Group Metadata / Linked Project (Admin)
+export const updateCollaborationGroup = async (
+  groupId,
+  { name, description, project_id, project_name, actor_role = "admin" }
+) => {
+  const response = await fetch(`${API_BASE_URL}/groups/${groupId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name,
+      description,
+      project_id,
+      project_name,
+      actor_role,
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to update collaboration group.");
+  }
+  return data.data;
+};
+
+// Delete Collaboration Group (Admin)
+export const deleteCollaborationGroup = async (groupId, actor_role = "admin") => {
+  const response = await fetch(
+    `${API_BASE_URL}/groups/${groupId}?actor_role=${encodeURIComponent(actor_role)}`,
+    { method: "DELETE" }
+  );
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to delete collaboration group.");
+  }
+  return true;
+};
+
+// UC-47: Assign User to Group (Admin)
+export const assignUserToGroup = async (
+  groupId,
+  { user_id, group_role = "Developer", actor_role = "admin" }
+) => {
+  const response = await fetch(`${API_BASE_URL}/groups/${groupId}/members`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id, group_role, actor_role }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to assign user to group.");
+  }
+  return data.data;
+};
+
+// UC-48: Remove User from Group (Admin)
+export const removeUserFromGroup = async (groupId, userId, actor_role = "admin") => {
+  const response = await fetch(
+    `${API_BASE_URL}/groups/${groupId}/members/${userId}?actor_role=${encodeURIComponent(actor_role)}`,
+    { method: "DELETE" }
+  );
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to remove user from group.");
+  }
+  return data.data;
+};
+
+// UC-49: View Group Members (User / Admin)
+export const fetchGroupMembers = async (groupId) => {
+  const response = await fetch(`${API_BASE_URL}/groups/${groupId}/members`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load group members.");
+  }
+  return data.members || [];
+};
+
+// UC-50: View Group Project Progress (User / Admin)
+export const fetchGroupProjectProgress = async (groupId) => {
+  const response = await fetch(`${API_BASE_URL}/groups/${groupId}/progress`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load group project progress.");
+  }
+  return data.data;
+};
+
+// UC-52: View Group Chat History (User)
+export const fetchGroupChatHistory = async (groupId, search = "") => {
+  const qs = search ? `?search=${encodeURIComponent(search)}` : "";
+  const response = await fetch(`${API_BASE_URL}/groups/${groupId}/messages${qs}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to load group chat history.");
+  }
+  return data.messages || [];
+};
+
+// UC-51: Send Message in Group Chat (User)
+export const sendGroupChatMessage = async (
+  groupId,
+  { sender_id, sender_name, sender_role = "user", message_text, attachment_ref = "" }
+) => {
+  const response = await fetch(`${API_BASE_URL}/groups/${groupId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sender_id,
+      sender_name,
+      sender_role,
+      message_text,
+      attachment_ref,
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Failed to send message in group chat.");
+  }
+  return data.data;
+};

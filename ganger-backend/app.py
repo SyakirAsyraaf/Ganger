@@ -11,6 +11,7 @@ from modules.verifier import CodeVerifier
 from modules.reporter import MigrationReporter
 from modules.user_manager import UserManager
 from modules.project_manager import ProjectManager
+from modules.collaboration_manager import CollaborationManager
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}})
@@ -25,6 +26,7 @@ verifier = CodeVerifier()
 reporter = MigrationReporter()
 user_manager = UserManager()
 project_manager = ProjectManager()
+collaboration_manager = CollaborationManager()
 
 
 # =========================================================
@@ -928,7 +930,6 @@ def download_verification_proof(proof_id):
 
 @app.route('/api/dashboard', methods=['GET', 'OPTIONS'])
 def get_conversion_dashboard():
-    """UC-39 (Dashboard), UC-43 (History), UC-44 (Evaluation Score), UC-45 (Summary)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -941,7 +942,6 @@ def get_conversion_dashboard():
 
 @app.route('/api/reports', methods=['GET', 'OPTIONS'])
 def get_migration_reports():
-    """UC-40 (View Migration Report) & UC-41 (Filter Migration Report)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -965,7 +965,6 @@ def get_migration_reports():
 
 @app.route('/api/reports/<int:report_id>', methods=['GET', 'OPTIONS'])
 def get_single_migration_report(report_id):
-    """UC-40, UC-44 & UC-45: Detailed single migration report."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -979,7 +978,6 @@ def get_single_migration_report(report_id):
 
 @app.route('/api/reports/summary', methods=['GET', 'OPTIONS'])
 def get_migration_summary_route():
-    """UC-44 (Evaluation Score) & UC-45 (Migration Summary)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -999,7 +997,6 @@ def get_migration_summary_route():
 
 @app.route('/api/reports/history', methods=['GET', 'OPTIONS'])
 def get_migration_history_route():
-    """UC-43: View Migration History."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -1012,7 +1009,6 @@ def get_migration_history_route():
 
 @app.route('/api/reports/export', methods=['GET', 'OPTIONS'])
 def export_migration_report_route():
-    """UC-42: Export Migration Report (CSV, JSON, or HTML)."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
     try:
@@ -1039,6 +1035,170 @@ def export_migration_report_route():
         )
     except LookupError as e:
         return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# =========================================================
+# MODULE 8: COLLABORATION AND GROUP MANAGEMENT (UC-46 to UC-52)
+# =========================================================
+
+@app.route('/api/groups', methods=['GET', 'POST', 'OPTIONS'])
+def groups_collection():
+    """UC-46 Create Collaboration Group (Admin) & List Collaboration Groups (User / Admin)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        if request.method == 'GET':
+            user_id = request.args.get('user_id')
+            role = request.args.get('role', 'user')
+            groups = collaboration_manager.list_groups(user_id=user_id, role=role)
+            return jsonify({'success': True, 'groups': groups})
+
+        data = request.get_json() or {}
+        created = collaboration_manager.create_group(
+            name=data.get('name', ''),
+            description=data.get('description', ''),
+            project_id=data.get('project_id'),
+            project_name=data.get('project_name', ''),
+            member_ids=data.get('member_ids', []),
+            created_by=data.get('created_by', 'Admin'),
+            actor_role=data.get('actor_role', ''),
+        )
+        return jsonify({'success': True, 'data': created}), 201
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/groups/<int:group_id>', methods=['GET', 'PUT', 'DELETE', 'OPTIONS'])
+def group_detail_item(group_id):
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        if request.method == 'GET':
+            group = collaboration_manager.get_group_details(group_id)
+            return jsonify({'success': True, 'data': group})
+
+        if request.method == 'PUT':
+            data = request.get_json() or {}
+            updated = collaboration_manager.update_group(
+                group_id=group_id,
+                name=data.get('name'),
+                description=data.get('description'),
+                project_id=data.get('project_id'),
+                project_name=data.get('project_name'),
+                actor_role=data.get('actor_role', ''),
+            )
+            return jsonify({'success': True, 'data': updated})
+
+        if request.method == 'DELETE':
+            actor_role = request.args.get('actor_role', '') or (request.get_json(silent=True) or {}).get('actor_role', '')
+            collaboration_manager.delete_group(group_id, actor_role=actor_role)
+            return jsonify({'success': True, 'message': 'Collaboration group deleted.'})
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/groups/<int:group_id>/members', methods=['GET', 'POST', 'OPTIONS'])
+def group_members_route(group_id):
+    """UC-47 Assign Users to Group (Admin) & UC-49 View Group Members (User / Admin)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        if request.method == 'GET':
+            members = collaboration_manager.get_group_members(group_id)
+            return jsonify({'success': True, 'members': members})
+
+        data = request.get_json() or {}
+        updated_group = collaboration_manager.assign_user_to_group(
+            group_id=group_id,
+            user_id=int(data.get('user_id')),
+            group_role=data.get('group_role', 'Developer'),
+            actor_role=data.get('actor_role', ''),
+        )
+        return jsonify({'success': True, 'data': updated_group}), 201
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except (ValueError, TypeError) as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/groups/<int:group_id>/members/<int:user_id>', methods=['DELETE', 'OPTIONS'])
+def remove_group_member_route(group_id, user_id):
+    """UC-48 Remove User from Group (Admin)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        actor_role = request.args.get('actor_role', '') or (request.get_json(silent=True) or {}).get('actor_role', '')
+        updated_group = collaboration_manager.remove_user_from_group(
+            group_id=group_id,
+            user_id=user_id,
+            actor_role=actor_role,
+        )
+        return jsonify({'success': True, 'data': updated_group})
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/groups/<int:group_id>/progress', methods=['GET', 'OPTIONS'])
+def group_project_progress_route(group_id):
+    """UC-50 View Group Project Progress (User / Admin)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        progress = collaboration_manager.get_group_project_progress(group_id)
+        return jsonify({'success': True, 'data': progress})
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/groups/<int:group_id>/messages', methods=['GET', 'POST', 'OPTIONS'])
+def group_messages_route(group_id):
+    """UC-51 Send Message in Group Chat (User) & UC-52 View Group Chat History (User)."""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        if request.method == 'GET':
+            search = request.args.get('search', '')
+            messages = collaboration_manager.get_group_chat_history(group_id, search=search)
+            return jsonify({'success': True, 'messages': messages})
+
+        data = request.get_json() or {}
+        message = collaboration_manager.send_group_message(
+            group_id=group_id,
+            sender_id=int(data.get('sender_id') or 0),
+            sender_name=data.get('sender_name', 'Team Member'),
+            sender_role=data.get('sender_role', 'user'),
+            message_text=data.get('message_text', ''),
+            attachment_ref=data.get('attachment_ref', ''),
+        )
+        return jsonify({'success': True, 'data': message}), 201
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e)}), 403
+    except LookupError as e:
+        return jsonify({'success': False, 'error': str(e)}), 404
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
