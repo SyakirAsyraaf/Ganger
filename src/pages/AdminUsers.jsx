@@ -14,6 +14,24 @@ import {
 
 const AVATAR_COLORS = ['#7C3AED', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#6366F1']
 
+function getInitials(name = '') {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || '')
+      .join('') || 'U'
+  )
+}
+
+function getRoleLabel(role = 'user') {
+  const r = role.toLowerCase()
+  if (r === 'admin') return 'Administrator'
+  if (r === 'verifier') return 'Verifier'
+  return 'Developer'
+}
+
 export default function AdminUsers() {
   const { user: currentUser } = useAuth()
   const [users, setUsers] = useState([])
@@ -29,8 +47,6 @@ export default function AdminUsers() {
     email: '',
     password: '',
     role: 'user',
-    memberRole: 'Developer',
-    team: 'Team Beta',
     avatarColor: '#7C3AED',
   })
   const [submittingCreate, setSubmittingCreate] = useState(false)
@@ -76,8 +92,6 @@ export default function AdminUsers() {
         email: '',
         password: '',
         role: 'user',
-        memberRole: 'Developer',
-        team: 'Team Beta',
         avatarColor: '#7C3AED',
       })
       showToast('success', `Account created for ${created.name} (${created.email}).`)
@@ -88,7 +102,7 @@ export default function AdminUsers() {
     }
   }
 
-  // UC-04: Toggle Active / Deactivated Status
+  // UC-04: Toggle Active / Inactive Status
   const handleToggleStatus = async (targetUser) => {
     if (targetUser.id === currentUser?.id) {
       setModalError('You cannot deactivate your own active administrator account.')
@@ -96,15 +110,12 @@ export default function AdminUsers() {
     }
     setModalError('')
     setManageBusy(true)
-    const nextStatus = targetUser.status === 'Active' ? 'Deactivated' : 'Active'
+    const nextStatus = targetUser.status === 'Active' ? 'Inactive' : 'Active'
     try {
       const updated = await setUserAccountStatus(targetUser.id, nextStatus)
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)))
       setSelectedUser(updated)
-      showToast(
-        'success',
-        `${updated.name}'s account is now ${updated.status}.`
-      )
+      showToast('success', `${updated.name}'s account is now ${updated.status}.`)
     } catch (err) {
       setModalError(err.message)
     } finally {
@@ -156,9 +167,9 @@ export default function AdminUsers() {
 
   const filteredUsers = users.filter((u) => {
     const matchesSearch =
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
-      u.team.toLowerCase().includes(search.toLowerCase())
+      (u.name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.role || '').toLowerCase().includes(search.toLowerCase())
     const matchesStatus = statusFilter === 'ALL' || u.status === statusFilter
     return matchesSearch && matchesStatus
   })
@@ -203,7 +214,7 @@ export default function AdminUsers() {
             type="text"
             className="form-input"
             style={{ maxWidth: 320, margin: 0 }}
-            placeholder="Search by name, email, or team..."
+            placeholder="Search by name, email, or role..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -214,7 +225,7 @@ export default function AdminUsers() {
           >
             <option value="ALL">All statuses ({users.length})</option>
             <option value="Active">Active</option>
-            <option value="Deactivated">Deactivated</option>
+            <option value="Inactive">Inactive</option>
           </select>
         </div>
 
@@ -224,7 +235,6 @@ export default function AdminUsers() {
               <tr>
                 <th>User</th>
                 <th>Role</th>
-                <th>Team</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -232,13 +242,13 @@ export default function AdminUsers() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', padding: 24, color: '#737373' }}>
+                  <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: '#737373' }}>
                     Loading user accounts...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', padding: 24, color: '#737373' }}>
+                  <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: '#737373' }}>
                     No matching user accounts found.
                   </td>
                 </tr>
@@ -249,9 +259,13 @@ export default function AdminUsers() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <div
                           className="user-avatar"
-                          style={{ background: u.avatarColor || '#7C3AED', width: 28, height: 28 }}
+                          style={{
+                            background: u.avatarColor || u.avatar_color || '#7C3AED',
+                            width: 28,
+                            height: 28,
+                          }}
                         >
-                          {u.initials}
+                          {u.initials || getInitials(u.name)}
                         </div>
                         <div>
                           <div className="cell-strong">
@@ -265,12 +279,11 @@ export default function AdminUsers() {
                       </div>
                     </td>
                     <td>
-                      <div>{u.memberRole}</div>
+                      <div>{getRoleLabel(u.role)}</div>
                       <div style={{ fontSize: 11, color: '#737373', textTransform: 'capitalize' }}>
                         {u.role} access
                       </div>
                     </td>
-                    <td>{u.team}</td>
                     <td>
                       <StatusPill type={u.status === 'Active' ? 'success' : 'error'}>
                         {u.status}
@@ -322,9 +335,9 @@ export default function AdminUsers() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Create User Account</h3>
+            <h3 style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 600 }}>Create User Account</h3>
             <p style={{ margin: '6px 0 16px', fontSize: 12.5, color: '#737373' }}>
-              Provision a new developer, verifier, or administrator account.
+              Provision a new user or administrator account.
             </p>
 
             {modalError && (
@@ -357,11 +370,12 @@ export default function AdminUsers() {
                 />
               </div>
               <div className="form-group">
-                <label>Initial Password (min 6 characters)</label>
+                <label>Initial Password (min 8 characters)</label>
                 <input
                   type="password"
                   className="form-input"
                   placeholder="Set initial login password"
+                  minLength={8}
                   value={createForm.password}
                   onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
                   required
@@ -374,46 +388,10 @@ export default function AdminUsers() {
                   <select
                     className="form-input"
                     value={createForm.role}
-                    onChange={(e) => {
-                      const role = e.target.value
-                      setCreateForm({
-                        ...createForm,
-                        role,
-                        memberRole: role === 'admin' ? 'Administrator' : 'Developer',
-                      })
-                    }}
+                    onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}
                   >
-                    <option value="user">Standard User</option>
+                    <option value="user">User</option>
                     <option value="admin">Administrator</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Functional Role</label>
-                  <select
-                    className="form-input"
-                    value={createForm.memberRole}
-                    onChange={(e) => setCreateForm({ ...createForm, memberRole: e.target.value })}
-                  >
-                    <option value="Developer">Developer</option>
-                    <option value="Verifier">Verifier</option>
-                    <option value="Administrator">Administrator</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div className="form-group">
-                  <label>Assigned Team</label>
-                  <select
-                    className="form-input"
-                    value={createForm.team}
-                    onChange={(e) => setCreateForm({ ...createForm, team: e.target.value })}
-                  >
-                    <option value="Team Alpha">Team Alpha</option>
-                    <option value="Team Beta">Team Beta</option>
-                    <option value="Team Gamma">Team Gamma</option>
-                    <option value="Platform Administration">Platform Administration</option>
                   </select>
                 </div>
 
@@ -486,9 +464,13 @@ export default function AdminUsers() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div
                   className="user-avatar"
-                  style={{ background: selectedUser.avatarColor || '#7C3AED', width: 34, height: 34 }}
+                  style={{
+                    background: selectedUser.avatarColor || selectedUser.avatar_color || '#7C3AED',
+                    width: 34,
+                    height: 34,
+                  }}
                 >
-                  {selectedUser.initials}
+                  {selectedUser.initials || getInitials(selectedUser.name)}
                 </div>
                 <div>
                   <div style={{ fontSize: 15, fontWeight: 600 }}>{selectedUser.name}</div>
@@ -517,7 +499,8 @@ export default function AdminUsers() {
                   type="password"
                   className="form-input"
                   style={{ margin: 0 }}
-                  placeholder="Enter new password (min 6 chars)"
+                  placeholder="Enter new password (min 8 chars)"
+                  minLength={8}
                   value={resetPwdValue}
                   onChange={(e) => setResetPwdValue(e.target.value)}
                   required

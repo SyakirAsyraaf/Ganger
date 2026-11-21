@@ -9,13 +9,11 @@ import { updateUserProfile, changeOwnPassword } from '../services/authService'
 const AVATAR_COLORS = ['#7C3AED', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#EF4444']
 
 export default function Profile() {
-  const { user, updateCurrentUser } = useAuth()
+  const { user, updateUser } = useAuth()
 
   // UC-07: Profile form state
   const [name, setName] = useState(user?.name || '')
   const [email, setEmail] = useState(user?.email || '')
-  const [team, setTeam] = useState(user?.team || 'Team Beta')
-  const [memberRole, setMemberRole] = useState(user?.memberRole || 'Developer')
   const [avatarColor, setAvatarColor] = useState(user?.avatarColor || '#7C3AED')
   const [bio, setBio] = useState(user?.bio || '')
   const [profileSaving, setProfileSaving] = useState(false)
@@ -36,12 +34,10 @@ export default function Profile() {
       const updated = await updateUserProfile(user.id, {
         name,
         email,
-        team,
-        memberRole,
         avatarColor,
         bio,
       })
-      updateCurrentUser(updated)
+      updateUser(updated)
       setProfileMsg({ type: 'success', text: 'Profile updated successfully.' })
     } catch (err) {
       setProfileMsg({ type: 'error', text: err.message })
@@ -73,6 +69,15 @@ export default function Profile() {
     }
   }
 
+  const initials =
+    user?.initials ||
+    (name || 'U')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || '')
+      .join('')
+
   return (
     <>
       <Topbar title="Profile & Account Settings" />
@@ -89,13 +94,11 @@ export default function Profile() {
                 className="user-avatar"
                 style={{ background: avatarColor, width: 48, height: 48, fontSize: 16 }}
               >
-                {user?.initials}
+                {initials}
               </div>
               <div>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{user?.name}</div>
-                <div style={{ fontSize: 12, color: '#737373' }}>
-                  {user?.memberRole} · {user?.team}
-                </div>
+                <div style={{ fontSize: 12, color: '#737373' }}>{user?.email}</div>
               </div>
             </div>
 
@@ -135,31 +138,6 @@ export default function Profile() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div className="form-group">
-                  <label>Functional Role</label>
-                  <select
-                    className="form-input"
-                    value={memberRole}
-                    onChange={(e) => setMemberRole(e.target.value)}
-                  >
-                    <option value="Developer">Developer</option>
-                    <option value="Verifier">Verifier</option>
-                    <option value="Administrator">Administrator</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Team</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={team}
-                    onChange={(e) => setTeam(e.target.value)}
-                  />
-                </div>
               </div>
 
               <div className="form-group">
@@ -206,7 +184,7 @@ export default function Profile() {
           <div>
             <Panel title="Reset Password">
               <p style={{ fontSize: 12.5, color: '#737373', marginTop: 0, marginBottom: 14 }}>
-                Update your account password. Use at least 6 characters.
+                Update your account password. Use at least 8 characters.
               </p>
 
               {pwdMsg.text && (
@@ -244,6 +222,7 @@ export default function Profile() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter new password"
+                    minLength={8}
                     required
                   />
                 </div>
@@ -255,6 +234,7 @@ export default function Profile() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
+                    minLength={8}
                     required
                   />
                 </div>
@@ -282,7 +262,7 @@ export default function Profile() {
                   </div>
                   <div className="meta-item">
                     <span className="mi-lbl">Member Since</span>
-                    <span className="mi-val">{user?.createdAt || 'Active'}</span>
+                    <span className="mi-val">{user?.createdAt || user?.created_at || 'Active'}</span>
                   </div>
                 </div>
               </Panel>

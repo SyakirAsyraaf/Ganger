@@ -1,15 +1,35 @@
 // src/services/authService.jsx
-const API_BASE_URL = "http://localhost:8000/api";
+const API_BASE_URL = "http://127.0.0.1:8000/api";
 
 async function parseResponse(response, fallbackMsg) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.success) {
-    throw new Error(data.error || fallbackMsg);
+    const err = new Error(data.error || fallbackMsg);
+    err.status = response.status;
+    err.locked = Boolean(data.locked);
+    throw err;
   }
   return data;
 }
 
-// UC-01: Login
+// Check whether the users table is empty
+export const checkSetupStatus = async () => {
+  const res = await fetch(`${API_BASE_URL}/auth/setup-status`);
+  const data = await parseResponse(res, "Failed to verify setup status.");
+  return Boolean(data.needs_setup);
+};
+
+// One-time, self-locking initial admin creation
+export const setupInitialAdmin = async ({ name, email, password }) => {
+  const res = await fetch(`${API_BASE_URL}/auth/setup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password }),
+  });
+  return parseResponse(res, "Failed to complete initial setup.");
+};
+
+// UC-01: Unified Login
 export const loginUser = async (email, password) => {
   const res = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",

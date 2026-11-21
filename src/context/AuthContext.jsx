@@ -1,8 +1,8 @@
 // src/context/AuthContext.jsx
 import { createContext, useContext, useState } from 'react'
-import { loginUser, logoutUser } from '../services/authService'
+import { logoutUser } from '../services/authService'
 
-const AuthContext = createContext()
+const AuthContext = createContext(null)
 const STORAGE_KEY = 'ganger_auth_user'
 
 export function AuthProvider({ children }) {
@@ -15,29 +15,24 @@ export function AuthProvider({ children }) {
     }
   })
 
-  // UC-01: Login with real email & password
-  const login = async (email, password) => {
-    const authenticatedUser = await loginUser(email, password)
-    setUser(authenticatedUser)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(authenticatedUser))
-    return authenticatedUser
+  const login = (userData) => {
+    setUser(userData)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
   }
 
-  // UC-02: Logout
-  const logout = async () => {
-    await logoutUser()
+  const updateUser = (userData) => {
+    setUser(userData)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
+  }
+
+  const logout = () => {
+    logoutUser()
     setUser(null)
     localStorage.removeItem(STORAGE_KEY)
   }
 
-  // Sync updated profile details (UC-07) into active session
-  const updateCurrentUser = (updatedUser) => {
-    setUser(updatedUser)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedUser))
-  }
-
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateCurrentUser }}>
+    <AuthContext.Provider value={{ user, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   )

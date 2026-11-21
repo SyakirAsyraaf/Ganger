@@ -4,6 +4,7 @@ import { useAuth } from './context/AuthContext'
 import AppLayout from './layouts/AppLayout'
 
 import Login from './pages/Login'
+import SetupAdmin from './pages/SetupAdmin'
 import Dashboard from './pages/Dashboard'
 import Import from './pages/Import'
 import Analysis from './pages/Analysis'
@@ -34,13 +35,15 @@ function AdminRoute({ children }) {
 
 export default function App() {
   const { user } = useAuth()
+  const homePath = user?.role === 'admin' ? '/admin/dashboard' : '/'
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/setup" element={user ? <Navigate to={homePath} replace /> : <SetupAdmin />} />
+      <Route path="/login" element={user ? <Navigate to={homePath} replace /> : <Login />} />
 
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-        <Route path="/" element={user?.role === 'admin' ? <AdminDashboard /> : <Dashboard />} />
+        <Route path="/" element={user?.role === 'admin' ? <Navigate to="/admin/dashboard" replace /> : <Dashboard />} />
         <Route path="/import" element={<Import />} />
         <Route path="/analysis" element={<Analysis />} />
         <Route path="/preview" element={<Preview />} />

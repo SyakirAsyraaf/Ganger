@@ -1,16 +1,16 @@
 // src/pages/Login.jsx
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { resetPasswordByEmail } from '../services/authService'
+import { checkSetupStatus, loginUser, resetPasswordByEmail } from '../services/authService'
 import * as I from '../components/Icons'
 
 export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
 
-  const [email, setEmail] = useState('daniel@team.com')
-  const [password, setPassword] = useState('password')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -23,28 +23,30 @@ export default function Login() {
   const [resetError, setResetError] = useState('')
   const [resetSuccess, setResetSuccess] = useState('')
 
+  useEffect(() => {
+    let active = true
+    checkSetupStatus()
+      .then((needsSetup) => {
+        if (active && needsSetup) {
+          navigate('/setup', { replace: true })
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [navigate])
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      await login(email, password)
-      navigate('/')
+      const user = await loginUser(email, password)
+      login(user)
+      navigate(user.role === 'admin' ? '/admin/dashboard' : '/', { replace: true })
     } catch (err) {
       setError(err.message || 'Unable to sign in.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleAdminQuickLogin = async () => {
-    setError('')
-    setLoading(true)
-    try {
-      await login('admin@ganger.io', 'password')
-      navigate('/')
-    } catch (err) {
-      setError(err.message || 'Unable to sign in as administrator.')
     } finally {
       setLoading(false)
     }
@@ -165,18 +167,6 @@ export default function Login() {
             {loading ? 'Signing in...' : 'Sign in'}
           </button>
 
-          <div className="divider-txt"><span>or</span></div>
-
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={handleAdminQuickLogin}
-            disabled={loading}
-          >
-            <I.AdminIcon style={{ width: 14, height: 14 }} />
-            Sign in as Administrator
-          </button>
-
           <div className="signup-txt">
             Need an account? <span style={{ color: '#737373' }}>Contact your administrator</span>
           </div>
@@ -234,18 +224,19 @@ export default function Login() {
                   className="form-input"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  placeholder="daniel@team.com"
+                  placeholder="you@company.com"
                   required
                 />
               </div>
               <div className="form-group">
-                <label>New Password (min 6 characters)</label>
+                <label>New Password (min 8 characters)</label>
                 <input
                   type="password"
                   className="form-input"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Enter new password"
+                  minLength={8}
                   required
                 />
               </div>
@@ -257,6 +248,7 @@ export default function Login() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter new password"
+                  minLength={8}
                   required
                 />
               </div>

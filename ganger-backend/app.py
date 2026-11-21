@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
+import click
 import io
 import os
 import zipfile
@@ -264,6 +265,66 @@ def _execute_translation_pipeline(
 # MODULE 1: USER MANAGEMENT ROUTES (UC-01 to UC-07)
 # =========================================================
 
+def _role_redirect_path(role: str) -> str:
+    return "/admin/dashboard" if (role or "").lower() == "admin" else "/"
+
+
+@app.cli.command("create-admin")
+@click.option("--name", prompt="Admin Name", help="Full name of the initial administrator")
+@click.option("--email", prompt="Admin Email", help="Email address for administrator login")
+@click.option(
+    "--password",
+    prompt=True,
+    hide_input=True,
+    confirmation_prompt=True,
+    help="Password (min 8 characters)",
+)
+def cli_create_admin(name, email, password):
+    """Securely create the first administrator when the users table is empty."""
+    try:
+        admin = user_manager.create_initial_admin(name=name, email=email, password=password)
+        click.secho(
+            f"Initial admin '{admin['name']}' ({admin['email']}) created. Setup is now locked.",
+            fg="green",
+        )
+    except (ValueError, PermissionError) as exc:
+        raise click.ClickException(str(exc))
+
+
+@app.route('/api/auth/setup-status', methods=['GET', 'OPTIONS'])
+def auth_setup_status():
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    return jsonify({
+        'success': True,
+        'needs_setup': user_manager.needs_initial_setup(),
+    })
+
+
+@app.route('/api/auth/setup', methods=['POST', 'OPTIONS'])
+def auth_initial_setup():
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    try:
+        data = request.get_json() or {}
+        admin = user_manager.create_initial_admin(
+            name=data.get('name', ''),
+            email=data.get('email', ''),
+            password=data.get('password', ''),
+        )
+        return jsonify({
+            'success': True,
+            'user': admin,
+            'redirect_to': _role_redirect_path(admin['role']),
+        }), 201
+    except PermissionError as e:
+        return jsonify({'success': False, 'error': str(e), 'locked': True}), 403
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/auth/login', methods=['POST', 'OPTIONS'])
 def auth_login():
     if request.method == 'OPTIONS':
@@ -271,7 +332,11 @@ def auth_login():
     try:
         data = request.get_json() or {}
         user = user_manager.authenticate(data.get('email', ''), data.get('password', ''))
-        return jsonify({'success': True, 'user': user})
+        return jsonify({
+            'success': True,
+            'user': user,
+            'redirect_to': _role_redirect_path(user.get('role')),
+        })
     except PermissionError as e:
         return jsonify({'success': False, 'error': str(e)}), 403
     except ValueError as e:
