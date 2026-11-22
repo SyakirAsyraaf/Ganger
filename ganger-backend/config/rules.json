@@ -1,22 +1,485 @@
 {
-    "LinearLayout": "VStack",
-    "RelativeLayout": "ZStack",
-    "FrameLayout": "ZStack",
-    "ConstraintLayout": "VStack",
-    "CardView": "VStack",
-    "TextView": "Text",
-    "Button": "Button",
-    "ImageButton": "Button",
-    "ImageView": "Image",
-    "ANImageView": "Image",
-    "EditText": "TextField",
-    "TextInputEditText": "TextField",
-    "TextInputLayout": "VStack",
-    "ContentLoadingProgressBar": "ProgressView",
-    "ProgressBar": "ProgressView",
-    "ViewPager": "TabView",
-    "ViewPager2": "TabView",
-    "Toolbar": "VStack",
-    "AppBarLayout": "VStack",
-    "RecyclerView": "List"
+    "version": "2.0",
+    "target_framework": "SwiftUI",
+    "translation_policy": {
+        "preserve_behavior": true,
+        "analyze_parent_layout": true,
+        "preserve_accessibility": true,
+        "preserve_state_and_events": true,
+        "generate_warnings_for_approximations": true,
+        "avoid_unsupported_silent_fallbacks": true
+    },
+    "compose_to_swiftui": {
+        "Column": {
+            "target": "VStack",
+            "strategy": "map_layout",
+            "preserve": [
+                "verticalArrangement",
+                "horizontalAlignment"
+            ]
+        },
+        "Row": {
+            "target": "HStack",
+            "strategy": "map_layout",
+            "preserve": [
+                "horizontalArrangement",
+                "verticalAlignment"
+            ]
+        },
+        "Box": {
+            "target": "ZStack",
+            "strategy": "map_layout",
+            "preserve": [
+                "contentAlignment"
+            ]
+        },
+        "LazyColumn": {
+            "target": "LazyVStack",
+            "strategy": "map_scroll_container",
+            "wrapper": "ScrollView"
+        },
+        "LazyRow": {
+            "target": "LazyHStack",
+            "strategy": "map_scroll_container",
+            "wrapper": "ScrollView(.horizontal)"
+        },
+        "LazyVerticalGrid": {
+            "target": "LazyVGrid",
+            "strategy": "map_grid",
+            "preserve": [
+                "columns",
+                "horizontalArrangement",
+                "verticalArrangement"
+            ]
+        },
+        "Text": {
+            "target": "Text",
+            "strategy": "map_text",
+            "preserve": [
+                "text",
+                "fontSize",
+                "fontWeight",
+                "color",
+                "textAlign"
+            ]
+        },
+        "Button": {
+            "target": "Button",
+            "strategy": "map_action_and_content"
+        },
+        "OutlinedTextField": {
+            "target": "TextField",
+            "strategy": "map_text_input",
+            "preserve": [
+                "label",
+                "placeholder",
+                "isError",
+                "singleLine"
+            ]
+        },
+        "BasicTextField": {
+            "target": "TextField",
+            "strategy": "map_text_input"
+        },
+        "Image": {
+            "target": "Image",
+            "strategy": "map_image_resource",
+            "preserve": [
+                "contentDescription",
+                "contentScale"
+            ]
+        },
+        "AsyncImage": {
+            "target": "AsyncImage",
+            "strategy": "map_remote_image",
+            "preserve": [
+                "model",
+                "contentDescription",
+                "contentScale"
+            ]
+        },
+        "CircularProgressIndicator": {
+            "target": "ProgressView",
+            "strategy": "map_indeterminate_or_determinate_progress"
+        },
+        "LinearProgressIndicator": {
+            "target": "ProgressView",
+            "strategy": "map_progress_style"
+        },
+        "Checkbox": {
+            "target": "Toggle",
+            "strategy": "map_boolean_binding",
+            "style": "checkbox_when_supported"
+        },
+        "Switch": {
+            "target": "Toggle",
+            "strategy": "map_boolean_binding"
+        },
+        "RadioButton": {
+            "target": "selection_control",
+            "strategy": "map_single_selection"
+        },
+        "Card": {
+            "target": "VStack",
+            "strategy": "map_container_and_style"
+        },
+        "Surface": {
+            "target": "container",
+            "strategy": "map_content_background_shape_and_elevation"
+        },
+        "Scaffold": {
+            "target": "screen_structure",
+            "strategy": "map_scaffold_slots"
+        },
+        "TopAppBar": {
+            "target": "toolbar",
+            "strategy": "map_navigation_bar"
+        },
+        "BottomNavigation": {
+            "target": "TabView",
+            "strategy": "map_tab_navigation"
+        }
+    },
+    "xml_views_to_swiftui": {
+        "LinearLayout": {
+            "target": "VStack_or_HStack",
+            "strategy": "inspect_orientation_and_weights"
+        },
+        "RelativeLayout": {
+            "target": "layout_container",
+            "strategy": "analyze_relative_rules",
+            "fallback": "ZStack_when_overlapping"
+        },
+        "FrameLayout": {
+            "target": "ZStack",
+            "strategy": "map_frame_and_alignment"
+        },
+        "ConstraintLayout": {
+            "target": "layout_container",
+            "strategy": "translate_constraints",
+            "fallback": "flag_complex_constraints"
+        },
+        "ScrollView": {
+            "target": "ScrollView",
+            "strategy": "preserve_axis_and_content"
+        },
+        "HorizontalScrollView": {
+            "target": "ScrollView(.horizontal)",
+            "strategy": "preserve_axis_and_content"
+        },
+        "CardView": {
+            "target": "VStack",
+            "strategy": "map_container_and_style"
+        },
+        "TextView": {
+            "target": "Text",
+            "strategy": "map_text"
+        },
+        "Button": {
+            "target": "Button",
+            "strategy": "map_click_listener_and_content"
+        },
+        "ImageButton": {
+            "target": "Button",
+            "strategy": "map_image_button_and_accessibility"
+        },
+        "ImageView": {
+            "target": "Image",
+            "strategy": "map_image_resource_and_scaling"
+        },
+        "ANImageView": {
+            "target": "AsyncImage",
+            "strategy": "verify_remote_image_dependency"
+        },
+        "EditText": {
+            "target": "TextField_or_SecureField",
+            "strategy": "inspect_input_type_and_validation"
+        },
+        "TextInputEditText": {
+            "target": "TextField_or_SecureField",
+            "strategy": "inspect_input_type_and_validation"
+        },
+        "TextInputLayout": {
+            "target": "VStack",
+            "strategy": "map_label_input_error_and_helper_text"
+        },
+        "ContentLoadingProgressBar": {
+            "target": "ProgressView",
+            "strategy": "map_loading_visibility_and_progress"
+        },
+        "ProgressBar": {
+            "target": "ProgressView",
+            "strategy": "inspect_progress_mode"
+        },
+        "ViewPager": {
+            "target": "TabView",
+            "strategy": "inspect_paging_behavior"
+        },
+        "ViewPager2": {
+            "target": "TabView",
+            "strategy": "inspect_paging_behavior"
+        },
+        "Toolbar": {
+            "target": "toolbar",
+            "strategy": "map_navigation_bar_items"
+        },
+        "AppBarLayout": {
+            "target": "toolbar_or_container",
+            "strategy": "inspect_scroll_and_collapse_behavior"
+        },
+        "RecyclerView": {
+            "target": "List_or_LazyVStack_or_LazyVGrid",
+            "strategy": "inspect_layout_manager_and_item_decoration"
+        },
+        "GridView": {
+            "target": "LazyVGrid",
+            "strategy": "infer_column_count_and_spacing"
+        },
+        "CheckBox": {
+            "target": "Toggle",
+            "strategy": "map_boolean_binding_and_label"
+        },
+        "RadioButton": {
+            "target": "selection_control",
+            "strategy": "map_single_selection"
+        },
+        "RadioGroup": {
+            "target": "Picker",
+            "strategy": "map_selection_group_and_options"
+        },
+        "Switch": {
+            "target": "Toggle",
+            "strategy": "map_boolean_binding"
+        },
+        "SwitchCompat": {
+            "target": "Toggle",
+            "strategy": "map_boolean_binding"
+        },
+        "Spinner": {
+            "target": "Picker",
+            "strategy": "map_options_and_selection"
+        },
+        "SeekBar": {
+            "target": "Slider",
+            "strategy": "map_range_and_step"
+        },
+        "RatingBar": {
+            "target": "custom_rating_view",
+            "strategy": "map_rating_range_and_interaction"
+        },
+        "WebView": {
+            "target": "WKWebView",
+            "strategy": "generate_uikit_representable_wrapper"
+        },
+        "FloatingActionButton": {
+            "target": "Button",
+            "strategy": "map_prominent_action_and_placement"
+        },
+        "BottomNavigationView": {
+            "target": "TabView",
+            "strategy": "map_tabs_and_selection"
+        },
+        "TabLayout": {
+            "target": "Picker_or_custom_tabs",
+            "strategy": "inspect_tab_presentation_and_pager_binding"
+        }
+    },
+    "xml_attributes_to_swiftui_modifiers": {
+        "android:visibility": {
+            "gone": "conditionally_exclude_view",
+            "invisible": "preserve_layout_and_hide_content",
+            "visible": "render_view",
+            "strategy": "preserve_visibility_semantics"
+        },
+        "android:background": {
+            "target": ".background",
+            "strategy": "resolve_color_drawable_or_shape"
+        },
+        "android:padding": {
+            "target": ".padding",
+            "strategy": "parse_dimension_and_edge_values"
+        },
+        "android:layout_margin": {
+            "target": "spacing_or_container_padding",
+            "strategy": "preserve_external_spacing"
+        },
+        "android:layout_width": {
+            "target": "frame_or_intrinsic_sizing",
+            "strategy": "resolve_match_parent_wrap_content_and_fixed_dimensions"
+        },
+        "android:layout_height": {
+            "target": "frame_or_intrinsic_sizing",
+            "strategy": "resolve_match_parent_wrap_content_and_fixed_dimensions"
+        },
+        "android:layout_weight": {
+            "target": "frame_max_width_or_max_height",
+            "strategy": "distribute_available_space"
+        },
+        "android:layout_gravity": {
+            "target": "frame_alignment",
+            "strategy": "resolve_parent_relative_alignment"
+        },
+        "android:gravity": {
+            "target": "stack_alignment",
+            "strategy": "align_child_content"
+        },
+        "android:textAlignment": {
+            "target": ".multilineTextAlignment",
+            "strategy": "map_text_alignment"
+        },
+        "android:textSize": {
+            "target": ".font",
+            "strategy": "convert_sp_to_points_with_scaling"
+        },
+        "android:textColor": {
+            "target": ".foregroundStyle",
+            "strategy": "resolve_color_resource"
+        },
+        "android:textStyle": {
+            "target": ".fontWeight_or_italic",
+            "strategy": "map_text_style"
+        },
+        "android:fontFamily": {
+            "target": ".font",
+            "strategy": "resolve_font_resource"
+        },
+        "android:elevation": {
+            "target": ".shadow",
+            "strategy": "approximate_visual_elevation"
+        },
+        "android:alpha": {
+            "target": ".opacity",
+            "strategy": "convert_to_opacity_value"
+        },
+        "android:clickable": {
+            "target": "Button_or_onTapGesture",
+            "strategy": "preserve_interaction_and_accessibility"
+        },
+        "android:contentDescription": {
+            "target": ".accessibilityLabel",
+            "strategy": "preserve_accessibility_meaning"
+        },
+        "android:hint": {
+            "target": "TextField_prompt",
+            "strategy": "map_placeholder"
+        },
+        "android:inputType": {
+            "target": "TextField_or_SecureField",
+            "strategy": "map_keyboard_content_type_and_security"
+        },
+        "android:maxLength": {
+            "target": "input_validation",
+            "strategy": "enforce_character_limit"
+        },
+        "android:orientation": {
+            "horizontal": "HStack",
+            "vertical": "VStack",
+            "strategy": "select_stack_axis"
+        }
+    },
+    "data_types_and_state": {
+        "String": {
+            "target": "String",
+            "strategy": "direct_type_mapping"
+        },
+        "Int": {
+            "target": "Int",
+            "strategy": "direct_type_mapping"
+        },
+        "Boolean": {
+            "target": "Bool",
+            "strategy": "direct_type_mapping"
+        },
+        "Float": {
+            "target": "Float",
+            "strategy": "direct_type_mapping"
+        },
+        "Double": {
+            "target": "Double",
+            "strategy": "direct_type_mapping"
+        },
+        "List": {
+            "target": "Array",
+            "strategy": "preserve_element_type"
+        },
+        "ArrayList": {
+            "target": "Array",
+            "strategy": "preserve_element_type"
+        },
+        "Map": {
+            "target": "Dictionary",
+            "strategy": "preserve_key_and_value_types"
+        },
+        "HashMap": {
+            "target": "Dictionary",
+            "strategy": "preserve_key_and_value_types"
+        },
+        "MutableStateOf": {
+            "target": "@State",
+            "strategy": "map_local_view_state"
+        },
+        "StateFlow": {
+            "target": "@Observable_or_ObservableObject",
+            "strategy": "preserve_published_state_and_subscriptions"
+        },
+        "LiveData": {
+            "target": "@Observable_or_ObservableObject",
+            "strategy": "preserve_observation_and_lifecycle_semantics"
+        },
+        "ViewModel": {
+            "target": "@Observable_class_or_ObservableObject",
+            "strategy": "preserve_business_logic_and_view_state"
+        }
+    },
+    "layout_structural_rules": [
+        {
+            "target": "LinearLayout",
+            "condition": "android:orientation=horizontal",
+            "action": "generate_HStack"
+        },
+        {
+            "target": "LinearLayout",
+            "condition": "android:orientation=vertical_or_default",
+            "action": "generate_VStack"
+        },
+        {
+            "target": "EditText",
+            "condition": "editable_text_input",
+            "action": "inject_state_binding",
+            "swiftui_pattern": "@State private var text: String = \"\""
+        },
+        {
+            "target": "CheckBox",
+            "condition": "boolean_selection",
+            "action": "inject_boolean_binding",
+            "swiftui_pattern": "@State private var isSelected: Bool = false"
+        },
+        {
+            "target": "RecyclerView",
+            "condition": "vertical_list",
+            "action": "generate_ScrollView_and_LazyVStack"
+        },
+        {
+            "target": "RecyclerView",
+            "condition": "grid_layout",
+            "action": "generate_ScrollView_and_LazyVGrid"
+        },
+        {
+            "target": "Navigation",
+            "condition": "screen_transition_or_back_stack",
+            "action": "analyze_navigation_graph_and_generate_NavigationStack"
+        }
+    ],
+    "unsupported_feature_handling": {
+        "unknown_component": "generate_placeholder_and_warning",
+        "complex_constraint": "preserve_constraint_metadata_and_flag_manual_review",
+        "missing_resource": "generate_placeholder_and_report_missing_resource",
+        "unresolved_dependency": "report_required_dependency",
+        "ambiguous_mapping": "record_alternatives_and_request_review",
+        "confidence_levels": [
+            "high",
+            "medium",
+            "low"
+        ]
+    }
 }

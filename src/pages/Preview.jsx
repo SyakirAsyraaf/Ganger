@@ -1,5 +1,5 @@
 // src/pages/Preview.jsx
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import Topbar from '../components/Topbar'
 import Stepper from '../components/Stepper'
@@ -14,10 +14,14 @@ function fileId(file, index) {
 
 function normalizeFile(file, index) {
   const name = file.original_name || file.filename || file.path || `file-${index}`
-  const type = (file.original_type || file.type || '').toLowerCase()
-  const isXml = type.includes('xml') || name.endsWith('.xml')
+  const rawType = file.type || file.original_type || ''
+  const isXml = rawType.toLowerCase().includes('xml') || name.toLowerCase().endsWith('.xml')
   return {
     id: fileId(file, index),
+    // Keep the raw source identifiers so the backend gets a real path/type.
+    path: file.path || file.filename || file.original_path || name,
+    filename: file.filename || file.path || name,
+    type: rawType,
     original_name: name,
     original_type: file.original_type || file.type || 'file',
     original_code: file.original_code || file.content || '',
@@ -33,17 +37,33 @@ export default function Preview() {
   const nav = useNavigate()
   const location = useLocation()
 
-  const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('ui')
   const [files, setFiles] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [error, setError] = useState('')
-  const [metrics, setMetrics] = useState({ duration: 0, score: 0 })
+  const [fileErrors, setFileErrors] = useState({}) // id -> message
+  const [inflight, setInflight] = useState([]) // ids currently being translated
+  const [duration, setDuration] = useState(0)
+
+  const inflightRef = useRef(new Set()) // synchronous guard against double requests
+  const startedRef = useRef(false) // guards React StrictMode's double effect
+  const lastResRef = useRef(null)
 
   const scope = location.state?.scope || 'all'
   const repoName = location.state?.repoName || 'Project'
 
   const activeFile = files.find((f) => f.id === selectedId) || files[0] || null
+  const activeLoading = !!activeFile && inflight.includes(activeFile.id)
+  const activeError = (activeFile && fileErrors[activeFile.id]) || ''
+
+  const translatedFiles = files.filter((f) => f.swift_code && f.swift_code.trim())
+  const score = translatedFiles.length
+    ? Math.round(
+      (translatedFiles.filter((f) => f.verification === 'Verified').length /
+        translatedFiles.length) *
+      100
+    )
+    : 0
 
   const resolveSourceFiles = () => {
     const fromState = location.state?.files || []
@@ -68,27 +88,29 @@ export default function Preview() {
     })
   }
 
-  const selectByTab = (tab, list) => {
-    const match = list.find((f) =>
-      tab === 'ui' ? f.category === 'UI Layout' : f.category === 'Business Logic'
-    )
-    if (match) setSelectedId(match.id)
-  }
+  const setFileError = (id, message) =>
+    setFileErrors((prev) => {
+      const next = { ...prev }
+      if (message) next[id] = message
+      else delete next[id]
+      return next
+    })
 
-  const runMigration = async (sourceFiles) => {
-    const payload = (sourceFiles || []).map((f) => ({
-      path: f.path || f.filename || f.original_path || '',
-      filename: f.filename || f.path || f.original_name || '',
-      type: f.type || f.original_type || '',
-      content: f.content || f.original_code || '',
-    }))
+  // Translates exactly ONE file. Skips files that already have Swift output
+  // unless force is true (Re-run).
+  const translateFile = async (file, { force = false } = {}) => {
+    if (!file) return
+    if (inflightRef.current.has(file.id)) return
+    if (!force && file.swift_code && file.swift_code.trim()) return
 
-    if (payload.length === 0) {
-      setError('No selected files were passed from Analysis.')
+    if (!file.original_code || !file.original_code.trim()) {
+      setFileError(file.id, 'This file has no source content to translate.')
       return
     }
 
-    setLoading(true)
+    inflightRef.current.add(file.id)
+    setInflight([...inflightRef.current])
+    setFileError(file.id, '')
     setError('')
     const started = performance.now()
 
@@ -96,60 +118,157 @@ export default function Preview() {
       const res = await migrateProject({
         view_name: String(repoName).replace(/[^a-zA-Z0-9]/g, '') + 'View',
         scope,
-        files: payload,
+        files: [
+          {
+            path: file.path,
+            filename: file.filename,
+            type: file.type,
+            content: file.original_code,
+          },
+        ],
       })
 
-      const list = (res.converted_files || []).map(normalizeFile)
-      setFiles(list)
-      if (list.length > 0) {
-        setSelectedId((current) =>
-          list.some((f) => f.id === current) ? current : list[0].id
+      console.log('Migration API response:', res)
+      lastResRef.current = res
+
+      const rawList = Array.isArray(res.converted_files) ? res.converted_files : []
+      if (rawList.length > 1) {
+        console.warn(
+          `Backend returned ${rawList.length} converted files for 1 requested file. ` +
+          'The /api/migrate handler may be ignoring the "files" list.'
         )
       }
 
-      const verified = list.filter((f) => f.verification === 'Verified').length
-      setMetrics({
-        duration: res.metrics?.duration_seconds ?? Number(((performance.now() - started) / 1000).toFixed(2)),
-        score: res.metrics?.quality_score ?? (list.length ? Math.round((verified / list.length) * 100) : 0),
-      })
+      // Pick the entry that belongs to this file; fall back to the first one.
+      const names = [file.path, file.filename, file.original_name].filter(Boolean)
+      const conv =
+        rawList.find((c) =>
+          [c.path, c.filename, c.original_name, c.original_path, c.id].some(
+            (v) => v && names.includes(v)
+          )
+        ) ||
+        rawList[0] ||
+        {}
 
-      localStorage.setItem('ganger_migrated_result', JSON.stringify(res))
+      const swiftCode = conv.swift_code || res.generated_code || res.swift_code || ''
+
+      if (!swiftCode.trim()) {
+        setFileError(
+          file.id,
+          'Migration finished, but the backend returned no Swift code for this file. Check the response in the browser console.'
+        )
+        return
+      }
+
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === file.id
+            ? {
+              ...f,
+              swift_code: swiftCode,
+              swift_name: conv.swift_name || f.swift_name,
+              swift_type: conv.swift_type || f.swift_type,
+              category: conv.category || f.category,
+              verification: conv.verification || 'Pending',
+            }
+            : f
+        )
+      )
+
+      setDuration(
+        res.metrics?.duration_seconds ||
+        Number(((performance.now() - started) / 1000).toFixed(2))
+      )
     } catch (err) {
-      setError(err.message || 'Migration failed')
+      setFileError(file.id, err.message || 'Migration failed')
     } finally {
-      setLoading(false)
+      inflightRef.current.delete(file.id)
+      setInflight([...inflightRef.current])
     }
   }
 
+  // Select a file and translate only that file (if it has not been translated yet).
+  const selectFile = (id) => {
+    const file = files.find((f) => f.id === id)
+    if (!file) return
+    setSelectedId(id)
+    setActiveTab(file.category === 'Business Logic' ? 'logic' : 'ui')
+    translateFile(file)
+  }
+
+  const selectByTab = (tab) => {
+    const match = files.find((f) =>
+      tab === 'ui' ? f.category === 'UI Layout' : f.category === 'Business Logic'
+    )
+    if (match) selectFile(match.id)
+  }
+
+  // On load: list the incoming files, but translate ONLY the first/selected one.
   useEffect(() => {
+    if (startedRef.current) return
+    startedRef.current = true
+
     const incoming = resolveSourceFiles().map(normalizeFile)
     setFiles(incoming)
-    if (incoming[0]) setSelectedId(incoming[0].id)
-    runMigration(incoming)
+
+    if (incoming.length === 0) {
+      setError('No selected files were passed from Analysis.')
+      return
+    }
+
+    const first = incoming[0]
+    setSelectedId(first.id)
+    setActiveTab(first.category === 'Business Logic' ? 'logic' : 'ui')
+    translateFile(first)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const onPickFile = (id) => {
-    setSelectedId(id)
-    const file = files.find((f) => f.id === id)
-    if (!file) return
-    setActiveTab(file.category === 'Business Logic' ? 'logic' : 'ui')
-  }
+  // Keep the result for the next step (Build & Verify): every file translated so far.
+  useEffect(() => {
+    if (translatedFiles.length === 0) return
+    try {
+      localStorage.setItem(
+        'ganger_migrated_result',
+        JSON.stringify({
+          ...(lastResRef.current || {}),
+          success: true,
+          converted_files: translatedFiles,
+          generated_code: translatedFiles.map((f) => f.swift_code).join('\n\n'),
+        })
+      )
+    } catch (e) {
+      // Storage can be full or unavailable; the preview still works.
+    }
+  }, [files])
 
+  const shownError = error || activeError
   const leftTitle = activeFile?.original_name || (activeTab === 'ui' ? 'activity_main.xml' : 'MainActivity.kt')
   const rightTitle = activeFile?.swift_name || (activeTab === 'ui' ? 'ViewLayout.swift' : 'ViewModel.swift')
   const leftCode = activeFile?.original_code || '// No source for this file'
-  const rightCode = loading && !activeFile?.swift_code
-    ? '// Translating selected files...'
-    : (activeFile?.swift_code || (error ? `// Migration Error:\n// ${error}` : '// No Swift output for this file'))
+  const rightCode = activeFile?.swift_code
+    ? activeFile.swift_code
+    : activeLoading
+      ? `// Translating ${activeFile?.original_name || 'selected file'}...`
+      : shownError
+        ? `// Migration Error:\n// ${shownError}`
+        : '// Not translated yet. Click "Translate this file".'
 
   return (
     <>
       <Topbar
         title={`Code Transformation Comparison: ${repoName}`}
         actions={
-          <button className="btn-sm btn-sm-primary" onClick={() => runMigration(files)} disabled={loading}>
-            <I.RefreshIcon /> {loading ? 'Processing...' : 'Re-run Comparison'}
+          <button
+            className="btn-sm btn-sm-primary"
+            onClick={() => translateFile(activeFile, { force: true })}
+            disabled={!activeFile || activeLoading}
+          >
+            <I.RefreshIcon />{' '}
+            {activeLoading
+              ? 'Processing...'
+              : activeFile?.swift_code
+                ? 'Re-run this file'
+                : 'Translate this file'}
           </button>
         }
       />
@@ -161,14 +280,14 @@ export default function Preview() {
             <div className="tab-group">
               <div
                 className={`tab-item ${activeTab === 'ui' ? 'active' : ''}`}
-                onClick={() => { setActiveTab('ui'); selectByTab('ui', files) }}
+                onClick={() => { setActiveTab('ui'); selectByTab('ui') }}
               >
                 <I.DeviceIcon style={{ width: 13, height: 13 }} />
                 UI Layout Comparison (XML ➔ SwiftUI)
               </div>
               <div
                 className={`tab-item ${activeTab === 'logic' ? 'active' : ''}`}
-                onClick={() => { setActiveTab('logic'); selectByTab('logic', files) }}
+                onClick={() => { setActiveTab('logic'); selectByTab('logic') }}
               >
                 <I.CodeIcon style={{ width: 13, height: 13 }} />
                 Logic Comparison (Kotlin ➔ Swift)
@@ -179,7 +298,7 @@ export default function Preview() {
               File ({files.length})
               <select
                 value={activeFile?.id || ''}
-                onChange={(e) => onPickFile(e.target.value)}
+                onChange={(e) => selectFile(e.target.value)}
                 disabled={files.length === 0}
                 style={{
                   fontSize: 12,
@@ -193,6 +312,7 @@ export default function Preview() {
               >
                 {files.map((file) => (
                   <option key={file.id} value={file.id}>
+                    {file.swift_code ? '✓ ' : ''}
                     {file.original_name} → {file.swift_name}
                   </option>
                 ))}
@@ -201,13 +321,13 @@ export default function Preview() {
           </div>
 
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 12, color: '#737373', whiteSpace: 'nowrap' }}>
-            <span>Pipeline Time: <strong>{metrics.duration}s</strong></span>
-            <span>Assertion Score: <strong style={{ color: '#10B981' }}>{metrics.score}%</strong></span>
+            <span>Pipeline Time: <strong>{duration}s</strong></span>
+            <span>Assertion Score: <strong style={{ color: '#10B981' }}>{score}%</strong></span>
           </div>
         </div>
 
-        {error && (
-          <div style={{ color: '#EF4444', fontSize: 12, marginTop: -8, marginBottom: 12 }}>{error}</div>
+        {shownError && (
+          <div style={{ color: '#EF4444', fontSize: 12, marginTop: -8, marginBottom: 12 }}>{shownError}</div>
         )}
 
         <div className="split-equal">
@@ -270,7 +390,7 @@ export default function Preview() {
                   <td className="cell-strong"><code className="map-from">{activeFile?.original_type || '—'}</code></td>
                   <td>{activeTab === 'ui' ? 'XML layout to SwiftUI' : 'Kotlin/Java logic to Swift'}</td>
                   <td><code className="map-to">{activeFile?.swift_type || '—'}</code></td>
-                  <td><StatusPill type="success">{loading ? 'Running' : 'Ready'}</StatusPill></td>
+                  <td><StatusPill type="success">{activeLoading ? 'Running' : 'Ready'}</StatusPill></td>
                 </tr>
               </tbody>
             </table>
