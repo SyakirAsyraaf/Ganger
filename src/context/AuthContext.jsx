@@ -1,22 +1,38 @@
+// src/context/AuthContext.jsx
 import { createContext, useContext, useState } from 'react'
+import { logoutUser } from '../services/authService'
 
-const AuthContext = createContext()
+const AuthContext = createContext(null)
+const STORAGE_KEY = 'ganger_auth_user'
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-
-  const login = (role) => {
-    if (role === 'admin') {
-      setUser({ name: 'Admin User', role: 'admin', initials: 'AD', team: 'Platform Administrator' })
-    } else {
-      setUser({ name: 'Daniel Azizi', role: 'user', initials: 'DA', team: 'Team Beta · Dev' })
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY)
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
     }
+  })
+
+  const login = (userData) => {
+    setUser(userData)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
   }
 
-  const logout = () => setUser(null)
+  const updateUser = (userData) => {
+    setUser(userData)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
+  }
+
+  const logout = () => {
+    logoutUser()
+    setUser(null)
+    localStorage.removeItem(STORAGE_KEY)
+  }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   )

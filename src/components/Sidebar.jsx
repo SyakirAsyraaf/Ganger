@@ -1,3 +1,4 @@
+// src/components/Sidebar.jsx
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import * as I from './Icons'
@@ -6,8 +7,9 @@ export default function Sidebar() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async (e) => {
+    e.stopPropagation()
+    await logout()
     navigate('/login')
   }
 
@@ -55,15 +57,18 @@ export default function Sidebar() {
               <NavLink to="/team" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                 <div className="nav-link-inner"><I.TeamIcon />Team Progress</div>
               </NavLink>
-              <NavLink to="/verifier" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                <div className="nav-link-inner"><I.VerifyIcon />Code Verifier</div>
+              <NavLink to="/verification" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <div className="nav-link-inner"><I.VerifyIcon />Code Verification</div>
               </NavLink>
             </div>
 
             <div className="sidebar-section">
-              <div className="sidebar-section-title">Insights</div>
+              <div className="sidebar-section-title">Insights & Account</div>
               <NavLink to="/reports" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                 <div className="nav-link-inner"><I.ReportIcon />Reports</div>
+              </NavLink>
+              <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <div className="nav-link-inner"><I.UserIcon />My Profile</div>
               </NavLink>
             </div>
           </>
@@ -81,20 +86,41 @@ export default function Sidebar() {
             <NavLink to="/admin/groups" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               <div className="nav-link-inner"><I.TeamIcon />Groups</div>
             </NavLink>
+            <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              <div className="nav-link-inner"><I.VerifyIcon />My Profile</div>
+            </NavLink>
           </div>
         )}
       </nav>
 
       <div className="sidebar-footer">
-        <div className="user-card">
-          <div className="user-avatar" style={user?.role === 'admin' ? { background: 'linear-gradient(135deg, #EF4444, #F97316)' } : {}}>
+        <div
+          className="user-card"
+          style={{ cursor: 'pointer' }}
+          title="Edit profile & password"
+          onClick={() => navigate('/profile')}
+        >
+          <div
+            className="user-avatar"
+            style={
+              user?.avatarColor
+                ? { background: user.avatarColor }
+                : user?.role === 'admin'
+                ? { background: 'linear-gradient(135deg, #EF4444, #F97316)' }
+                : {}
+            }
+          >
             {user?.initials}
           </div>
           <div className="user-info">
             <div className="name">{user?.name}</div>
             <div className="team">{user?.team}</div>
           </div>
-          <I.LogoutIcon style={{ width: 14, height: 14, color: '#737373', cursor: 'pointer' }} onClick={handleLogout} />
+          <I.LogoutIcon
+            title="Sign out"
+            style={{ width: 14, height: 14, color: '#737373', cursor: 'pointer' }}
+            onClick={handleLogout}
+          />
         </div>
       </div>
     </aside>
