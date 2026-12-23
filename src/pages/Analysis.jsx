@@ -6,7 +6,7 @@ import Stepper from '../components/Stepper'
 import Panel from '../components/Panel'
 import StatusPill from '../components/StatusPill'
 import * as I from '../components/Icons'
-import { analyzeProjectCode } from '../services/migrationService'
+import { analyzeProjectCode, fetchAllProjects } from '../services/migrationService'
 
 const SCOPES = [
   {
@@ -31,6 +31,14 @@ const SCOPES = [
   },
 ]
 
+const CLEAR_STALE_PROJECT = () => {
+  localStorage.removeItem('ganger_repo_data')
+  localStorage.removeItem('ganger_analysis_result')
+  localStorage.removeItem('ganger_migrated_result')
+  localStorage.removeItem('ganger_generated_project')
+  localStorage.removeItem('ganger_verification_report')
+}
+
 export default function Analysis() {
   const nav = useNavigate()
   const location = useLocation()
@@ -41,6 +49,7 @@ export default function Analysis() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [analysis, setAnalysis] = useState(null)
+  const [projectCleared, setProjectCleared] = useState(false)
 
   let storedRepo = null
   try {
@@ -50,16 +59,30 @@ export default function Analysis() {
     storedRepo = null
   }
 
-  const files = location.state?.files?.length ? location.state.files : storedRepo?.files || []
-  const repoName = location.state?.repoName || storedRepo?.repo || 'ImportedProject'
-  const projectId = location.state?.projectId || storedRepo?.id || null
+  const activeRepo = projectCleared ? null : storedRepo
+  const files = projectCleared
+    ? []
+    : location.state?.files?.length
+    ? location.state.files
+    : activeRepo?.files || []
+  const projectId = projectCleared
+    ? null
+    : location.state?.projectId || activeRepo?.id || null
+  const hasProject = Boolean(projectId || files.length > 0)
+  const repoName = hasProject
+    ? location.state?.repoName || activeRepo?.repo || 'ImportedProject'
+    : 'No Project Imported'
 
-  const runAnalysis = async () => {
-    if (files.length === 0 && !projectId) return
+  const runAnalysis = async (targetProjectId = projectId, targetFiles = files) => {
+    if (targetFiles.length === 0 && !targetProjectId) {
+      CLEAR_STALE_PROJECT()
+      setAnalysis(null)
+      return
+    }
     setLoading(true)
     setError('')
     try {
-      const result = await analyzeProjectCode({ project_id: projectId, files })
+      const result = await analyzeProjectCode({ project_id: targetProjectId, files: targetFiles })
       setAnalysis(result)
       localStorage.setItem('ganger_analysis_result', JSON.stringify(result))
     } catch (err) {
@@ -70,7 +93,35 @@ export default function Analysis() {
   }
 
   useEffect(() => {
-    runAnalysis()
+    let cancelled = false
+    const init = async () => {
+      if (!hasProject) {
+        CLEAR_STALE_PROJECT()
+        setAnalysis(null)
+        return
+      }
+
+      if (!location.state?.projectId && storedRepo?.id) {
+        try {
+          const projects = await fetchAllProjects()
+          if (cancelled) return
+          if (!Array.isArray(projects) || !projects.some((p) => p.id === storedRepo.id)) {
+            CLEAR_STALE_PROJECT()
+            setProjectCleared(true)
+            setAnalysis(null)
+            return
+          }
+        } catch {
+          // Proceed with cached project if offline
+        }
+      }
+
+      runAnalysis(projectId, files)
+    }
+    init()
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -81,6 +132,7 @@ export default function Analysis() {
   const platformFeatures = analysis?.platform_features || []
 
   const scopeCountFor = (scopeId) => {
+    if (!hasProject) return 0
     if (!analysis) return files.length
     if (scopeId === 'all') return metrics.total_files ?? files.length
     if (scopeId === 'frontend') return metrics.frontend_files ?? 0
@@ -94,6 +146,7 @@ export default function Analysis() {
   )
 
   const handleStartTranslation = () => {
+    if (!hasProject) return
     nav('/preview', {
       state: {
         projectId,
@@ -112,8 +165,8 @@ export default function Analysis() {
         actions={
           <button
             className="btn-sm btn-sm-secondary"
-            onClick={runAnalysis}
-            disabled={loading || (files.length === 0 && !projectId)}
+            onClick={() => runAnalysis()}
+            disabled={loading || !hasProject}
           >
             <I.RefreshIcon /> {loading ? 'Analyzing...' : 'Re-run Analysis'}
           </button>
@@ -126,7 +179,9 @@ export default function Analysis() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <I.CheckIcon />
             <span>
-              {loading
+              {!hasProject
+                ? 'No project imported. Import an Android project first to run code analysis.'
+                : loading
                 ? `Analyzing ${files.length} source files for components, APIs, and mappings...`
                 : `Analyzed ${metrics.total_files ?? files.length} files (${
                     metrics.total_classes ?? 0
@@ -135,7 +190,7 @@ export default function Analysis() {
                   } UI widgets). Select translation scope below.`}
             </span>
           </div>
-          {analysis && (
+          {hasProject && analysis && (
             <StatusPill type="success">
               Readiness: {metrics.readiness_score ?? 95}%
             </StatusPill>
@@ -297,7 +352,9 @@ export default function Analysis() {
                   {filteredMappings.length === 0 ? (
                     <tr>
                       <td colSpan={6} style={{ textAlign: 'center', padding: 24, color: '#737373' }}>
-                        {loading
+                        {!hasProject
+                          ? 'No project imported.'
+                          : loading
                           ? 'Generating component mappings...'
                           : 'No component mappings detected for the selected filter.'}
                       </td>
@@ -348,7 +405,7 @@ export default function Analysis() {
                   {components.length === 0 ? (
                     <tr>
                       <td colSpan={5} style={{ textAlign: 'center', padding: 24, color: '#737373' }}>
-                        No Android components detected yet.
+                        {!hasProject ? 'No project imported.' : 'No Android components detected yet.'}
                       </td>
                     </tr>
                   ) : (
@@ -387,7 +444,9 @@ export default function Analysis() {
             >
               {unsupportedApis.length === 0 ? (
                 <div style={{ padding: 24, textAlign: 'center', fontSize: 12.5, color: '#737373' }}>
-                  No unsupported Android hardware or legacy APIs detected in the selected files.
+                  {!hasProject
+                    ? 'No project imported.'
+                    : 'No unsupported Android hardware or legacy APIs detected in the selected files.'}
                 </div>
               ) : (
                 unsupportedApis.map((item, idx) => (
@@ -431,7 +490,9 @@ export default function Analysis() {
                   {platformFeatures.length === 0 ? (
                     <tr>
                       <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: '#737373' }}>
-                        No platform-specific hardware, permission, or intent features detected.
+                        {!hasProject
+                          ? 'No project imported.'
+                          : 'No platform-specific hardware, permission, or intent features detected.'}
                       </td>
                     </tr>
                   ) : (
@@ -461,7 +522,7 @@ export default function Analysis() {
           <button
             className="btn-sm btn-sm-primary"
             onClick={handleStartTranslation}
-            disabled={files.length === 0 || scopeCountFor(selectedScope) === 0}
+            disabled={!hasProject || files.length === 0 || scopeCountFor(selectedScope) === 0}
           >
             Start translation ({SCOPES.find((s) => s.id === selectedScope)?.title}) →
           </button>

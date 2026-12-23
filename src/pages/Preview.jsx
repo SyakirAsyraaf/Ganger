@@ -10,7 +10,16 @@ import {
   migrateProject,
   generateSwiftUILayout,
   downloadSwiftUIBundle,
+  fetchAllProjects,
 } from '../services/migrationService'
+
+const CLEAR_STALE_PROJECT = () => {
+  localStorage.removeItem('ganger_repo_data')
+  localStorage.removeItem('ganger_analysis_result')
+  localStorage.removeItem('ganger_migrated_result')
+  localStorage.removeItem('ganger_generated_project')
+  localStorage.removeItem('ganger_verification_report')
+}
 
 function fileId(file, index) {
   return (
@@ -124,6 +133,7 @@ export default function Preview() {
   const [selectedId, setSelectedId] = useState(null)
   const [error, setError] = useState('')
   const [metrics, setMetrics] = useState({ duration: 0, score: 0 })
+  const [projectCleared, setProjectCleared] = useState(false)
 
   // UC-25: Code Preview Controls
   const [showSourceDiff, setShowSourceDiff] = useState(false)
@@ -140,22 +150,36 @@ export default function Preview() {
   const [simSliders, setSimSliders] = useState({})
   const [simToast, setSimToast] = useState('')
 
+  let storedRepo = null
+  try {
+    const raw = localStorage.getItem('ganger_repo_data')
+    if (raw) storedRepo = JSON.parse(raw)
+  } catch {
+    storedRepo = null
+  }
+
+  const activeRepo = projectCleared ? null : storedRepo
   const scope = location.state?.scope || 'all'
-  const repoName = location.state?.repoName || 'Project'
+  const hasProject =
+    !projectCleared &&
+    Boolean(
+      location.state?.projectId ||
+        location.state?.files?.length ||
+        activeRepo?.id ||
+        activeRepo?.files?.length
+    )
+  const repoName = hasProject
+    ? location.state?.repoName || activeRepo?.repo || 'Project'
+    : 'No Project Imported'
 
   const activeFile = files.find((f) => f.id === selectedId) || files[0] || null
   const isActiveUiLayout =
     activeFile?.category === 'UI Layout' || activeFile?.layer === 'frontend'
 
   const resolveSourceFiles = () => {
+    if (projectCleared) return []
     const fromState = location.state?.files || []
-    let stored = []
-    try {
-      const raw = localStorage.getItem('ganger_repo_data')
-      if (raw) stored = JSON.parse(raw).files || []
-    } catch {
-      stored = []
-    }
+    const stored = activeRepo?.files || []
 
     const base = fromState.length > 0 ? fromState : stored
     return base.map((file) => {
@@ -194,7 +218,9 @@ export default function Preview() {
     }))
 
     if (payload.length === 0) {
-      setError('No selected files were passed from Analysis.')
+      setFiles([])
+      setMappings([])
+      setSelectedId(null)
       return
     }
 
@@ -240,13 +266,45 @@ export default function Preview() {
   }
 
   useEffect(() => {
-    const incoming = resolveSourceFiles().map(normalizeFile)
-    setFiles(incoming)
-    if (location.state?.analysisResult?.component_mappings) {
-      setMappings(location.state.analysisResult.component_mappings)
+    let cancelled = false
+    const init = async () => {
+      if (!hasProject) {
+        CLEAR_STALE_PROJECT()
+        setFiles([])
+        setMappings([])
+        setSelectedId(null)
+        return
+      }
+
+      if (!location.state?.projectId && storedRepo?.id) {
+        try {
+          const projects = await fetchAllProjects()
+          if (cancelled) return
+          if (!Array.isArray(projects) || !projects.some((p) => p.id === storedRepo.id)) {
+            CLEAR_STALE_PROJECT()
+            setProjectCleared(true)
+            setFiles([])
+            setMappings([])
+            setSelectedId(null)
+            return
+          }
+        } catch {
+          // Proceed with cached project if offline
+        }
+      }
+
+      const incoming = resolveSourceFiles().map(normalizeFile)
+      setFiles(incoming)
+      if (location.state?.analysisResult?.component_mappings) {
+        setMappings(location.state.analysisResult.component_mappings)
+      }
+      if (incoming[0]) setSelectedId(incoming[0].id)
+      runMigration(incoming)
     }
-    if (incoming[0]) setSelectedId(incoming[0].id)
-    runMigration(incoming)
+    init()
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -643,11 +701,13 @@ export default function Preview() {
   )
   const displayedMappings = fileSpecificMappings.length > 0 ? fileSpecificMappings : mappings
 
-  const leftTitle = activeFile?.original_name || 'activity_main.xml'
-  const rightTitle = activeFile?.swift_name || 'ActivityMainView.swift'
+  const leftTitle = activeFile?.original_name || 'No source file'
+  const rightTitle = activeFile?.swift_name || 'No Swift file'
   const leftCode = activeFile?.original_code || '// No source for this file'
   const rightCode =
-    loading && !activeFile?.swift_code
+    !hasProject
+      ? '// No project imported. Import and analyze an Android project first.'
+      : loading && !activeFile?.swift_code
       ? '// Generating SwiftUI layout & Swift code...'
       : activeFile?.swift_code ||
         (error ? `// Migration Error:\n// ${error}` : '// No Swift output for this file')
@@ -664,7 +724,7 @@ export default function Preview() {
             <button
               className="btn-sm btn-sm-secondary"
               onClick={handleDownloadAllSwiftUI}
-              disabled={swiftUiFileCount === 0}
+              disabled={!hasProject || swiftUiFileCount === 0}
             >
               {I.DownloadIcon && <I.DownloadIcon />}
               Download All Swift ({swiftUiFileCount})
@@ -672,7 +732,7 @@ export default function Preview() {
             <button
               className="btn-sm btn-sm-primary"
               onClick={() => runMigration(resolveSourceFiles())}
-              disabled={loading}
+              disabled={loading || !hasProject || files.length === 0}
             >
               <I.RefreshIcon /> {loading ? 'Processing...' : 'Re-run Translation'}
             </button>
@@ -682,6 +742,17 @@ export default function Preview() {
       <Stepper steps={['Import', 'Analyze', 'Translate', 'Verify']} current={2} />
 
       <div className="page-wrap">
+        {!hasProject && (
+          <div className="alert-strip" style={{ justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <I.CheckIcon />
+              <span>
+                No project imported. Import and analyze an Android project first to translate source files.
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Top Toolbar: Layer Tabs + File Picker + Pipeline Metrics */}
         <div
           style={{
@@ -744,11 +815,15 @@ export default function Preview() {
                   maxWidth: 340,
                 }}
               >
-                {files.map((file) => (
-                  <option key={file.id} value={file.id}>
-                    {file.original_name} → {file.swift_name} ({file.category})
-                  </option>
-                ))}
+                {files.length === 0 ? (
+                  <option value="">No project files</option>
+                ) : (
+                  files.map((file) => (
+                    <option key={file.id} value={file.id}>
+                      {file.original_name} → {file.swift_name} ({file.category})
+                    </option>
+                  ))
+                )}
               </select>
             </label>
           </div>
@@ -806,6 +881,7 @@ export default function Preview() {
                   type="button"
                   className="btn-sm btn-sm-secondary"
                   onClick={() => setShowSourceDiff((v) => !v)}
+                  disabled={!activeFile}
                 >
                   {showSourceDiff ? 'Hide Source XML' : 'Compare Source'}
                 </button>
@@ -839,7 +915,7 @@ export default function Preview() {
             }
             noPad
           >
-            {showSourceDiff && (
+            {showSourceDiff && activeFile && (
               <div style={{ borderBottom: '1px solid #27272A' }}>
                 <div
                   style={{
@@ -978,7 +1054,7 @@ export default function Preview() {
                         fontSize: 14,
                       }}
                     >
-                      {rightTitle.replace(/\.swift$/i, '')}
+                      {activeFile ? rightTitle.replace(/\.swift$/i, '') : 'Preview'}
                     </div>
 
                     {/* Interactive SwiftUI Canvas */}
@@ -989,7 +1065,11 @@ export default function Preview() {
                         overflowY: 'auto',
                       }}
                     >
-                      {activeFile?.ui_tree ? (
+                      {!hasProject || !activeFile ? (
+                        <div style={{ fontSize: 12, color: '#737373', textAlign: 'center', paddingTop: 40 }}>
+                          No project imported.
+                        </div>
+                      ) : activeFile?.ui_tree ? (
                         renderSimulatedNode(activeFile.ui_tree)
                       ) : isActiveUiLayout ? (
                         <div style={{ fontSize: 12, color: '#737373', textAlign: 'center', paddingTop: 40 }}>
@@ -1108,7 +1188,9 @@ export default function Preview() {
                       <code className="map-to">{activeFile?.swift_name || '—'}</code>
                     </td>
                     <td>
-                      <StatusPill type="success">{loading ? 'Running' : 'Translated'}</StatusPill>
+                      <StatusPill type={hasProject ? 'success' : 'neutral'}>
+                        {!hasProject ? 'No Project' : loading ? 'Running' : 'Translated'}
+                      </StatusPill>
                     </td>
                   </tr>
                 ) : (
@@ -1142,10 +1224,11 @@ export default function Preview() {
           </button>
           <button
             className="btn-sm btn-sm-primary"
+            disabled={!hasProject || files.length === 0}
             onClick={() =>
               nav('/generation', {
                 state: {
-                  projectId: location.state?.projectId || null,
+                  projectId: location.state?.projectId || activeRepo?.id || null,
                   repoName,
                   scope,
                   files: resolveSourceFiles(),

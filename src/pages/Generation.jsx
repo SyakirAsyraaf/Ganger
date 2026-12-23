@@ -12,7 +12,16 @@ import {
   fetchGeneratedProjectDetails,
   downloadGeneratedIOSProject,
   rerunIOSMigration,
+  fetchAllProjects,
 } from '../services/migrationService'
+
+const CLEAR_STALE_PROJECT = () => {
+  localStorage.removeItem('ganger_repo_data')
+  localStorage.removeItem('ganger_analysis_result')
+  localStorage.removeItem('ganger_migrated_result')
+  localStorage.removeItem('ganger_generated_project')
+  localStorage.removeItem('ganger_verification_report')
+}
 
 function cleanAppIdentifier(raw) {
   const cleaned = String(raw || 'MigratedIOSApp').replace(/[^a-zA-Z0-9]/g, '')
@@ -36,23 +45,42 @@ export default function Generation() {
     storedMigration = null
   }
 
-  const initialRepoName =
-    location.state?.repoName || storedRepo?.repo || 'MigratedIOSApp'
-  const initialAppName = cleanAppIdentifier(initialRepoName)
-  const sourceProjectId = location.state?.projectId || storedRepo?.id || null
-  const sourceFiles = location.state?.files?.length
+  const [projectCleared, setProjectCleared] = useState(false)
+
+  const activeRepo = projectCleared ? null : storedRepo
+  const activeMigration = projectCleared ? null : storedMigration
+
+  const sourceProjectId = projectCleared
+    ? null
+    : location.state?.projectId || activeRepo?.id || null
+  const sourceFiles = projectCleared
+    ? []
+    : location.state?.files?.length
     ? location.state.files
-    : storedRepo?.files || []
-  const initialConvertedFiles = location.state?.convertedFiles?.length
+    : activeRepo?.files || []
+  const initialConvertedFiles = projectCleared
+    ? []
+    : location.state?.convertedFiles?.length
     ? location.state.convertedFiles
-    : storedMigration?.converted_files || []
+    : activeMigration?.converted_files || []
+
+  const hasProject = Boolean(
+    sourceProjectId || sourceFiles.length > 0 || initialConvertedFiles.length > 0
+  )
+
+  const initialRepoName = hasProject
+    ? location.state?.repoName || activeRepo?.repo || 'MigratedIOSApp'
+    : ''
+  const initialAppName = hasProject ? cleanAppIdentifier(initialRepoName) : ''
 
   // Build Configuration State (UC-28 & UC-30)
   const [appName, setAppName] = useState(initialAppName)
-  const [bundleId, setBundleId] = useState(`com.ganger.${initialAppName.toLowerCase()}`)
+  const [bundleId, setBundleId] = useState(
+    initialAppName ? `com.ganger.${initialAppName.toLowerCase()}` : ''
+  )
   const [iosTarget, setIosTarget] = useState('17.0')
   const [scope, setScope] = useState(
-    location.state?.scope || storedMigration?.scope || 'all'
+    location.state?.scope || activeMigration?.scope || 'all'
   )
 
   // Generated Project State (UC-31)
@@ -97,16 +125,30 @@ export default function Generation() {
     }
   }
 
-  // UC-28: Generate iOS Project on initial load (or load latest existing build)
+  // UC-28: Generate iOS Project on initial load when an imported project exists
   const runInitialGeneration = async () => {
-    if (initialConvertedFiles.length === 0 && sourceFiles.length === 0 && !sourceProjectId) {
-      const list = await fetchGeneratedProjects().catch(() => [])
-      setBuildHistory(list)
-      if (list.length > 0) {
-        const latest = await fetchGeneratedProjectDetails(list[0].id)
-        applyGeneratedBuild(latest)
-      }
+    if (!hasProject) {
+      CLEAR_STALE_PROJECT()
+      setGeneratedProject(null)
+      setBuildHistory([])
       return
+    }
+
+    if (!location.state?.projectId && storedRepo?.id) {
+      try {
+        const projects = await fetchAllProjects()
+        if (!Array.isArray(projects) || !projects.some((p) => p.id === storedRepo.id)) {
+          CLEAR_STALE_PROJECT()
+          setProjectCleared(true)
+          setAppName('')
+          setBundleId('')
+          setGeneratedProject(null)
+          setBuildHistory([])
+          return
+        }
+      } catch {
+        // Proceed with cached project if offline
+      }
     }
 
     setGenerating(true)
@@ -139,6 +181,7 @@ export default function Generation() {
 
   // UC-30: Re-run Migration & rebuild iOS project
   const handleRerunMigration = async () => {
+    if (!hasProject) return
     setRerunning(true)
     setError('')
     setStatusMsg('')
@@ -247,17 +290,20 @@ export default function Generation() {
 
   const summary = generatedProject?.summary || {}
   const folderGroups = Array.from(new Set(allFiles.map((f) => f.folder_group)))
+  const headerTitle = hasProject
+    ? generatedProject?.app_name || appName
+    : 'No Project Imported'
 
   return (
     <>
       <Topbar
-        title={`iOS Project Generation: ${generatedProject?.app_name || appName}`}
+        title={`iOS Project Generation: ${headerTitle}`}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               className="btn-sm btn-sm-secondary"
               onClick={handleRerunMigration}
-              disabled={generating || rerunning}
+              disabled={!hasProject || generating || rerunning}
             >
               <I.RefreshIcon />
               {rerunning ? 'Re-running Migration...' : 'Re-run Migration (UC-30)'}
@@ -265,7 +311,7 @@ export default function Generation() {
             <button
               className="btn-sm btn-sm-primary"
               onClick={handleDownloadProjectZip}
-              disabled={!generatedProject?.id || downloading || generating}
+              disabled={!hasProject || !generatedProject?.id || downloading || generating}
             >
               {I.DownloadIcon && <I.DownloadIcon />}
               {downloading ? 'Preparing ZIP...' : 'Download iOS Project .ZIP (UC-29)'}
@@ -281,7 +327,9 @@ export default function Generation() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <I.CheckIcon />
             <span>
-              {generating
+              {!hasProject
+                ? 'No project imported. Import and translate an Android project first to generate an iOS project.'
+                : generating
                 ? 'Packaging Xcode project (.xcodeproj), SwiftPM manifest, and SwiftUI views...'
                 : statusMsg ||
                   (generatedProject
@@ -289,7 +337,7 @@ export default function Generation() {
                     : 'Configure target iOS build parameters and generate your Xcode project.')}
             </span>
           </div>
-          {generatedProject && (
+          {hasProject && generatedProject && (
             <StatusPill type="success">
               Build v{generatedProject.revision} · {generatedProject.status}
             </StatusPill>
@@ -318,6 +366,7 @@ export default function Generation() {
           <Panel
             title="iOS Project Configuration & Re-run (UC-28 / UC-30)"
             actions={
+              hasProject &&
               buildHistory.length > 0 && (
                 <select
                   className="filter-select"
@@ -341,7 +390,8 @@ export default function Generation() {
                   className="form-input"
                   value={appName}
                   onChange={(e) => setAppName(e.target.value)}
-                  placeholder="MigratedIOSApp"
+                  placeholder="No project imported"
+                  disabled={!hasProject}
                 />
               </div>
               <div className="form-group" style={{ marginBottom: 10 }}>
@@ -353,6 +403,7 @@ export default function Generation() {
                   value={bundleId}
                   onChange={(e) => setBundleId(e.target.value)}
                   placeholder="com.ganger.app"
+                  disabled={!hasProject}
                 />
               </div>
             </div>
@@ -364,6 +415,7 @@ export default function Generation() {
                   className="form-input"
                   value={iosTarget}
                   onChange={(e) => setIosTarget(e.target.value)}
+                  disabled={!hasProject}
                 >
                   <option value="17.0">iOS 17.0 (SwiftUI + SwiftData)</option>
                   <option value="16.0">iOS 16.0 (NavigationStack)</option>
@@ -376,6 +428,7 @@ export default function Generation() {
                   className="form-input"
                   value={scope}
                   onChange={(e) => setScope(e.target.value)}
+                  disabled={!hasProject}
                 >
                   <option value="all">Full stack (UI + Logic + Data)</option>
                   <option value="frontend">Frontend UI Only (SwiftUI)</option>
@@ -390,7 +443,7 @@ export default function Generation() {
                 type="button"
                 className="btn-sm btn-sm-primary"
                 onClick={handleRerunMigration}
-                disabled={generating || rerunning}
+                disabled={!hasProject || generating || rerunning}
               >
                 <I.RefreshIcon />
                 {rerunning
@@ -405,7 +458,7 @@ export default function Generation() {
             <div style={{ marginTop: 16, borderTop: '1px solid #EDEDED', paddingTop: 12 }}>
               <div className="board-item" style={{ padding: '8px 0' }}>
                 <div className="board-item-left">
-                  <div className="board-icon done">
+                  <div className={`board-icon ${generatedProject ? 'done' : 'todo'}`}>
                     <I.CheckIcon />
                   </div>
                   <div className="board-txt">
@@ -415,22 +468,26 @@ export default function Generation() {
                     </span>
                   </div>
                 </div>
-                <StatusPill type="success">Generated</StatusPill>
+                <StatusPill type={generatedProject ? 'success' : 'neutral'}>
+                  {generatedProject ? 'Generated' : 'Pending'}
+                </StatusPill>
               </div>
 
               <div className="board-item" style={{ padding: '8px 0' }}>
                 <div className="board-item-left">
-                  <div className="board-icon done">
+                  <div className={`board-icon ${generatedProject ? 'done' : 'todo'}`}>
                     <I.CheckIcon />
                   </div>
                   <div className="board-txt">
                     <span className="board-ttl">Xcode Project &amp; SwiftPM Manifest</span>
                     <span className="board-dsc">
-                      Generated {generatedProject?.app_name || appName}.xcodeproj, Package.swift &amp; Info.plist
+                      Generated {generatedProject?.app_name || appName || 'App'}.xcodeproj, Package.swift &amp; Info.plist
                     </span>
                   </div>
                 </div>
-                <StatusPill type="success">Packaged</StatusPill>
+                <StatusPill type={generatedProject ? 'success' : 'neutral'}>
+                  {generatedProject ? 'Packaged' : 'Pending'}
+                </StatusPill>
               </div>
             </div>
           </Panel>
@@ -448,24 +505,26 @@ export default function Generation() {
             <div className="meta-list">
               <div className="meta-item">
                 <span className="mi-lbl">Project / App Name</span>
-                <span className="mi-val">{generatedProject?.app_name || appName}</span>
+                <span className="mi-val">{generatedProject?.app_name || appName || '—'}</span>
               </div>
               <div className="meta-item">
                 <span className="mi-lbl">Bundle Identifier</span>
                 <span className="mi-val" style={{ fontFamily: 'JetBrains Mono', fontSize: 11.5 }}>
-                  {generatedProject?.bundle_id || bundleId}
+                  {generatedProject?.bundle_id || bundleId || '—'}
                 </span>
               </div>
               <div className="meta-item">
                 <span className="mi-lbl">Target SDK &amp; Language</span>
                 <span className="mi-val">
-                  iOS {generatedProject?.ios_target || iosTarget}+ · Swift 5.9 / SwiftUI
+                  {hasProject
+                    ? `iOS ${generatedProject?.ios_target || iosTarget}+ · Swift 5.9 / SwiftUI`
+                    : '—'}
                 </span>
               </div>
               <div className="meta-item">
                 <span className="mi-lbl">Root SwiftUI Scene</span>
                 <span className="mi-val" style={{ color: '#7C3AED' }}>
-                  {generatedProject?.entry_view || 'ContentView'}.swift
+                  {generatedProject?.entry_view ? `${generatedProject.entry_view}.swift` : '—'}
                 </span>
               </div>
               <div className="meta-item">
@@ -516,7 +575,9 @@ export default function Generation() {
             <div className="file-tree-wrap" style={{ maxHeight: 440 }}>
               {filteredFiles.length === 0 ? (
                 <div style={{ padding: 24, textAlign: 'center', fontSize: 12, color: '#737373' }}>
-                  {generating
+                  {!hasProject
+                    ? 'No project imported.'
+                    : generating
                     ? 'Generating iOS project file tree...'
                     : 'No generated project files available yet.'}
                 </div>
@@ -603,12 +664,13 @@ export default function Generation() {
             <button
               className="btn-sm btn-sm-secondary"
               onClick={handleDownloadProjectZip}
-              disabled={!generatedProject?.id || downloading}
+              disabled={!hasProject || !generatedProject?.id || downloading}
             >
               Download .ZIP Archive (UC-29)
             </button>
             <button
               className="btn-sm btn-sm-primary"
+              disabled={!hasProject || !generatedProject?.id}
               onClick={() =>
                 nav('/verification', {
                   state: {

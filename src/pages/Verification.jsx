@@ -13,11 +13,21 @@ import {
   submitVerifierReview,
   uploadVerificationProof,
   downloadVerificationProof,
+  fetchAllProjects,
 } from '../services/migrationService'
+
+const CLEAR_STALE_PROJECT = () => {
+  localStorage.removeItem('ganger_repo_data')
+  localStorage.removeItem('ganger_analysis_result')
+  localStorage.removeItem('ganger_migrated_result')
+  localStorage.removeItem('ganger_generated_project')
+  localStorage.removeItem('ganger_verification_report')
+}
 
 function getCurrentUser() {
   try {
     const raw =
+      localStorage.getItem('ganger_auth_user') ||
       localStorage.getItem('ganger_user') ||
       localStorage.getItem('ganger_current_user') ||
       localStorage.getItem('user')
@@ -47,17 +57,34 @@ export default function Verification() {
     userRole.toLowerCase() === 'verifier' || userRole.toLowerCase() === 'admin'
 
   let storedGenerated = null
+  let storedRepo = null
   try {
     const rawGen = localStorage.getItem('ganger_generated_project')
     if (rawGen) storedGenerated = JSON.parse(rawGen)
+    const rawRepo = localStorage.getItem('ganger_repo_data')
+    if (rawRepo) storedRepo = JSON.parse(rawRepo)
   } catch {
     storedGenerated = null
+    storedRepo = null
   }
 
-  const targetGenProjectId =
-    location.state?.generatedProjectId || storedGenerated?.id || null
-  const initialAppName =
-    location.state?.appName || storedGenerated?.app_name || 'MigratedIOSApp'
+  const [projectCleared, setProjectCleared] = useState(false)
+
+  const activeGenerated = projectCleared ? null : storedGenerated
+  const activeRepo = projectCleared ? null : storedRepo
+
+  const targetGenProjectId = projectCleared
+    ? null
+    : location.state?.generatedProjectId || activeGenerated?.id || null
+  const hasProject = Boolean(
+    targetGenProjectId || activeRepo?.id || activeRepo?.files?.length
+  )
+  const initialAppName = hasProject
+    ? location.state?.appName ||
+      activeGenerated?.app_name ||
+      activeRepo?.repo ||
+      'MigratedIOSApp'
+    : 'No Project Imported'
 
   const [report, setReport] = useState(null)
   const [reportHistory, setReportHistory] = useState([])
@@ -101,6 +128,7 @@ export default function Verification() {
 
   // UC-32 & UC-33: Run Static Code Analysis & Syntax Validation
   const handleRunVerification = async (genProjectId = targetGenProjectId) => {
+    if (!genProjectId) return
     setRunning(true)
     setError('')
     setBannerMsg('')
@@ -113,20 +141,45 @@ export default function Verification() {
       await loadHistory()
     } catch (err) {
       setError(err.message || 'Failed to execute code verification.')
-      // Fallback to loading latest existing verification report if available
-      const list = await fetchVerificationReports().catch(() => [])
-      setReportHistory(list)
-      if (list.length > 0) {
-        const latest = await fetchVerificationReportDetails(list[0].id).catch(() => null)
-        if (latest) syncReportState(latest)
-      }
     } finally {
       setRunning(false)
     }
   }
 
   useEffect(() => {
-    handleRunVerification(targetGenProjectId)
+    let cancelled = false
+    const init = async () => {
+      if (!hasProject) {
+        CLEAR_STALE_PROJECT()
+        setReport(null)
+        setReportHistory([])
+        return
+      }
+
+      if (!location.state?.generatedProjectId && storedRepo?.id) {
+        try {
+          const projects = await fetchAllProjects()
+          if (cancelled) return
+          if (!Array.isArray(projects) || !projects.some((p) => p.id === storedRepo.id)) {
+            CLEAR_STALE_PROJECT()
+            setProjectCleared(true)
+            setReport(null)
+            setReportHistory([])
+            return
+          }
+        } catch {
+          // Proceed with cached project if offline
+        }
+      }
+
+      if (targetGenProjectId) {
+        handleRunVerification(targetGenProjectId)
+      }
+    }
+    init()
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -203,6 +256,7 @@ export default function Verification() {
   })
 
   const proofs = report?.proofs || []
+  const canRunVerification = Boolean(report?.generated_project_id || targetGenProjectId)
 
   return (
     <>
@@ -210,7 +264,7 @@ export default function Verification() {
         title={`Code Verification & Validation: ${report?.app_name || initialAppName}`}
         actions={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {reportHistory.length > 0 && (
+            {hasProject && reportHistory.length > 0 && (
               <select
                 className="filter-select"
                 value={report?.id || ''}
@@ -226,7 +280,7 @@ export default function Verification() {
             <button
               className="btn-sm btn-sm-primary"
               onClick={() => handleRunVerification(report?.generated_project_id || targetGenProjectId)}
-              disabled={running}
+              disabled={running || !canRunVerification}
             >
               <I.RefreshIcon />
               {running ? 'Verifying Swift Code...' : 'Re-run Verification (UC-32/33)'}
@@ -242,7 +296,11 @@ export default function Verification() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <I.CheckIcon />
             <span>
-              {running
+              {!hasProject
+                ? 'No project imported. Import, translate, and generate an iOS project first to run verification.'
+                : !canRunVerification
+                ? 'No generated iOS project available yet. Complete translation and iOS project generation first.'
+                : running
                 ? 'Running Swift syntax validation (UC-33) and static code analysis (UC-32)...'
                 : bannerMsg ||
                   (report
@@ -350,7 +408,9 @@ export default function Verification() {
               <div className="meta-item">
                 <span className="mi-lbl">Target iOS Build</span>
                 <span className="mi-val">
-                  {report?.app_name || initialAppName} (Revision v{report?.revision ?? 1})
+                  {hasProject
+                    ? `${report?.app_name || initialAppName} (Revision v${report?.revision ?? 1})`
+                    : '—'}
                 </span>
               </div>
               <div className="meta-item">
@@ -437,6 +497,7 @@ export default function Verification() {
                       className="form-input"
                       value={decision}
                       onChange={(e) => setDecision(e.target.value)}
+                      disabled={!report?.id}
                     >
                       <option value="Approved">Approved — Ready for Release</option>
                       <option value="Conditional Approval">
@@ -454,6 +515,7 @@ export default function Verification() {
                       value={verifierNotes}
                       onChange={(e) => setVerifierNotes(e.target.value)}
                       placeholder="Confirm Xcode compilation, simulator smoke test results, or required fixes..."
+                      disabled={!report?.id}
                     />
                   </div>
 
@@ -483,6 +545,7 @@ export default function Verification() {
                       type="file"
                       accept=".png,.jpg,.jpeg,.pdf,.log,.txt,.md,.zip"
                       onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                      disabled={!report?.id}
                       style={{ fontSize: 11.5, flex: 1 }}
                     />
                   </div>
@@ -494,6 +557,7 @@ export default function Verification() {
                       value={proofNotes}
                       onChange={(e) => setProofNotes(e.target.value)}
                       placeholder="Caption (e.g., iPhone 15 Simulator Screenshot / xcodebuild.log)"
+                      disabled={!report?.id}
                     />
                     <button
                       type="submit"
@@ -599,7 +663,11 @@ export default function Verification() {
           >
             {filteredIssues.length === 0 ? (
               <div style={{ padding: 28, textAlign: 'center', fontSize: 12.5, color: '#525252' }}>
-                {running
+                {!hasProject
+                  ? 'No project imported.'
+                  : !report
+                  ? 'No verification report generated yet.'
+                  : running
                   ? 'Inspecting generated Swift files for syntax and static analysis issues...'
                   : 'Zero conversion errors or warnings match the active filter. Generated Swift code is clean.'}
               </div>

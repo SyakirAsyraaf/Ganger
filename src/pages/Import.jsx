@@ -1,5 +1,5 @@
 // src/pages/Import.jsx
-import { useState, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Topbar from '../components/Topbar'
 import Stepper from '../components/Stepper'
@@ -10,12 +10,20 @@ import {
   fetchGitHubRepo,
   uploadAndroidZip,
   uploadAndroidFolder,
+  fetchAllProjects,
   saveProjectFileSelection,
   deleteImportedProject,
 } from '../services/migrationService'
 
 const ALLOWED_LOCAL_EXTS = ['.xml', '.kt', '.java', '.gradle', '.kts', '.properties']
 const SKIP_FOLDER_SEGMENTS = ['build', '.gradle', '.git', '.idea', 'node_modules', 'test', 'androidtest']
+
+const CLEAR_DOWNSTREAM_KEYS = () => {
+  localStorage.removeItem('ganger_analysis_result')
+  localStorage.removeItem('ganger_migrated_result')
+  localStorage.removeItem('ganger_generated_project')
+  localStorage.removeItem('ganger_verification_report')
+}
 
 export default function Import() {
   const nav = useNavigate()
@@ -37,6 +45,39 @@ export default function Import() {
   const [fileSearch, setFileSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [previewFile, setPreviewFile] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const syncProjectState = async () => {
+      try {
+        const projects = await fetchAllProjects()
+        if (cancelled) return
+        if (!Array.isArray(projects) || projects.length === 0) {
+          localStorage.removeItem('ganger_repo_data')
+          CLEAR_DOWNSTREAM_KEYS()
+          setImportedProject(null)
+          setSelectedPaths([])
+          return
+        }
+        const raw = localStorage.getItem('ganger_repo_data')
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed?.id && !projects.some((p) => p.id === parsed.id)) {
+            localStorage.removeItem('ganger_repo_data')
+            CLEAR_DOWNSTREAM_KEYS()
+            setImportedProject(null)
+            setSelectedPaths([])
+          }
+        }
+      } catch {
+        // Non-blocking sync check
+      }
+    }
+    syncProjectState()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const hydrateImportedProject = (raw) => {
     const rawFiles = raw.files || []
@@ -70,6 +111,7 @@ export default function Import() {
       .filter((f) => f.selected !== false)
       .map((f) => f.path)
 
+    CLEAR_DOWNSTREAM_KEYS()
     setImportedProject(normalized)
     setSelectedPaths(initialSelected)
     localStorage.setItem(
@@ -201,6 +243,7 @@ export default function Import() {
       setImportedProject(null)
       setSelectedPaths([])
       localStorage.removeItem('ganger_repo_data')
+      CLEAR_DOWNSTREAM_KEYS()
     } catch (err) {
       setError(err.message)
     }
