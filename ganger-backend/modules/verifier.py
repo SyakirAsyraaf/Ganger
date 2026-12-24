@@ -7,6 +7,30 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from werkzeug.utils import secure_filename
 
+# Comments and string literals, matched together so "//" inside a URL string is not read as a comment
+_COMMENT_OR_STRING = re.compile(
+    r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|/\*[\s\S]*?\*/|//[^\n]*'
+)
+
+# Constructs that are valid Java but never valid Swift
+_LEFTOVER_JAVA = re.compile(
+    r"^\s*(?:(?:public|private|protected)\s+(?:(?:static|final|abstract)\s+)*"
+    r"(?!func\b|var\b|let\b|class\b|struct\b|enum\b|init\b|static\b|final\b|override\b|protocol\b|extension\b|typealias\b|convenience\b|required\b|subscript\b|lazy\b|weak\b|actor\b)"
+    r"[A-Za-z_][\w<>\[\]]*\s+\w+\s*[;=(]|\s*implements\s+\w+|@Override\b)",
+    re.MULTILINE,
+)
+
+
+def _strip_comments_and_strings(content: str) -> str:
+    """Blank out comments and string contents while keeping line numbers."""
+
+    def blank(m):
+        token = m.group(0)
+        newlines = "\n" * token.count("\n")
+        return '""' + newlines if token.startswith('"') else newlines
+
+    return _COMMENT_OR_STRING.sub(blank, content)
+
 
 class CodeVerifier:
     """
@@ -20,7 +44,16 @@ class CodeVerifier:
     - UC-38 View Verification Status
     """
 
-    ALLOWED_PROOF_EXTENSIONS = {".png", ".jpg", ".jpeg", ".pdf", ".log", ".txt", ".md", ".zip"}
+    ALLOWED_PROOF_EXTENSIONS = {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".pdf",
+        ".log",
+        ".txt",
+        ".md",
+        ".zip",
+    }
 
     def __init__(self, db_path=None, proofs_dir=None):
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,8 +70,7 @@ class CodeVerifier:
 
     def _init_db(self):
         with self._get_conn() as conn:
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS verification_reports (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     generated_project_id INTEGER,
@@ -57,10 +89,8 @@ class CodeVerifier:
                     reviewed_at TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL
                 )
-                """
-            )
-            conn.execute(
-                """
+                """)
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS verification_issues (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     report_id INTEGER NOT NULL,
@@ -73,10 +103,8 @@ class CodeVerifier:
                     suggestion TEXT NOT NULL DEFAULT '',
                     FOREIGN KEY (report_id) REFERENCES verification_reports(id) ON DELETE CASCADE
                 )
-                """
-            )
-            conn.execute(
-                """
+                """)
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS verification_proofs (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     report_id INTEGER NOT NULL,
@@ -89,8 +117,7 @@ class CodeVerifier:
                     uploaded_at TEXT NOT NULL,
                     FOREIGN KEY (report_id) REFERENCES verification_reports(id) ON DELETE CASCADE
                 )
-                """
-            )
+                """)
             conn.commit()
 
     # =========================================================
@@ -192,7 +219,9 @@ class CodeVerifier:
             stripped = raw_line.strip()
             if not stripped.startswith("//"):
                 # Detect leaked Kotlin/Java function or val declarations
-                if re.match(r"^(?:private\s+|public\s+|override\s+)?fun\s+\w+\s*\(", stripped):
+                if re.match(
+                    r"^(?:private\s+|public\s+|override\s+)?fun\s+\w+\s*\(", stripped
+                ):
                     issues.append(
                         {
                             "category": "Syntax",
@@ -220,7 +249,9 @@ class CodeVerifier:
 
         # Structural SwiftUI View conformance check
         struct_view_match = re.search(r"\bstruct\s+(\w+)\s*:\s*View\b", content)
-        if struct_view_match and not re.search(r"\bvar\s+body\s*:\s*some\s+View\b", content):
+        if struct_view_match and not re.search(
+            r"\bvar\s+body\s*:\s*some\s+View\b", content
+        ):
             view_name = struct_view_match.group(1)
             issues.append(
                 {
@@ -273,15 +304,23 @@ class CodeVerifier:
     def _analyze_swift_static(self, rel_path: str, content: str) -> list:
         issues = []
         lines = content.splitlines()
+        code = _strip_comments_and_strings(content)
+        code_lines = code.split("\n")
 
         uses_swiftui_types = bool(
             re.search(
                 r"\b(View|VStack|HStack|ZStack|Text|Button|TextField|Toggle|NavigationStack|@State|@Published|ObservableObject)\b",
-                content,
+                code,
             )
         )
-        has_swiftui_import = bool(re.search(r"^\s*import\s+SwiftUI\b", content, re.MULTILINE))
-        if uses_swiftui_types and not has_swiftui_import and not rel_path.endswith("Package.swift"):
+        has_swiftui_import = bool(
+            re.search(r"^\s*import\s+SwiftUI\b", content, re.MULTILINE)
+        )
+        if (
+            uses_swiftui_types
+            and not has_swiftui_import
+            and not rel_path.endswith("Package.swift")
+        ):
             issues.append(
                 {
                     "category": "Static Analysis",
@@ -294,7 +333,9 @@ class CodeVerifier:
                 }
             )
 
-        uses_foundation_types = bool(re.search(r"\b(URLSession|JSONDecoder|JSONEncoder|URLRequest)\b", content))
+        uses_foundation_types = bool(
+            re.search(r"\b(URLSession|JSONDecoder|JSONEncoder|URLRequest)\b", code)
+        )
         has_foundation_import = bool(
             re.search(r"^\s*import\s+(Foundation|SwiftUI)\b", content, re.MULTILINE)
         )
@@ -314,10 +355,22 @@ class CodeVerifier:
         android_leaks = [
             (r"\bandroidx\.", "Leftover AndroidX package reference detected."),
             (r"\bandroid\.\w+", "Leftover Android SDK namespace reference detected."),
-            (r"\bR\.(id|layout|string|drawable)\.", "Unmigrated Android resource identifier (R.*) found."),
-            (r"\bfindViewById\b", "Imperative Android findViewById() call found in Swift code."),
-            (r"\bToast\.makeText\b", "Android Toast API found; replace with SwiftUI .alert() or overlay banner."),
-            (r"\b(MutableLiveData|LiveData)\b", "Android LiveData reference found; migrate to @Published property."),
+            (
+                r"\bR\.(id|layout|string|drawable)\.",
+                "Unmigrated Android resource identifier (R.*) found.",
+            ),
+            (
+                r"\bfindViewById\b",
+                "Imperative Android findViewById() call found in Swift code.",
+            ),
+            (
+                r"\bToast\.makeText\b",
+                "Android Toast API found; replace with SwiftUI .alert() or overlay banner.",
+            ),
+            (
+                r"\b(MutableLiveData|LiveData)\b",
+                "Android LiveData reference found; migrate to @Published property.",
+            ),
         ]
 
         for line_idx, raw_line in enumerate(lines, start=1):
@@ -337,11 +390,12 @@ class CodeVerifier:
                     }
                 )
 
-            if stripped.startswith("//"):
+            code_line = code_lines[line_idx - 1] if line_idx <= len(code_lines) else ""
+            if not code_line.strip():
                 continue
 
             for pattern, desc in android_leaks:
-                if re.search(pattern, raw_line):
+                if re.search(pattern, code_line):
                     issues.append(
                         {
                             "category": "Static Analysis",
@@ -355,8 +409,7 @@ class CodeVerifier:
                     )
 
             # Force-unwrap check (e.g., foo!.bar or value!) excluding != and string literals
-            no_strings = re.sub(r'"[^"]*"', '""', raw_line)
-            if re.search(r"[a-zA-Z0-9_\)\]]!(?!=)", no_strings):
+            if re.search(r"[a-zA-Z0-9_\)\]]!(?!=)", code_line):
                 issues.append(
                     {
                         "category": "Static Analysis",
@@ -370,7 +423,12 @@ class CodeVerifier:
                 )
 
             # Insecure cleartext HTTP check (excluding localhost / Apple DTD)
-            if "http://" in raw_line and "localhost" not in raw_line and "127.0.0.1" not in raw_line and "apple.com" not in raw_line:
+            if (
+                "http://" in raw_line
+                and "localhost" not in raw_line
+                and "127.0.0.1" not in raw_line
+                and "apple.com" not in raw_line
+            ):
                 issues.append(
                     {
                         "category": "Static Analysis",
@@ -402,12 +460,54 @@ class CodeVerifier:
 
         return issues
 
+    def _detect_untranslated(self, rel_path: str, content: str) -> list:
+        code = _strip_comments_and_strings(content)
+        match = _LEFTOVER_JAVA.search(code)
+        if not match:
+            return []
+        return [
+            {
+                "category": "Syntax",
+                "severity": "Error",
+                "rule_code": "SYN-007",
+                "file_path": rel_path,
+                "line_number": code[: match.end()].count("\n") + 1,
+                "message": "File still contains Java code and was not translated to Swift.",
+                "suggestion": "Set ANTHROPIC_API_KEY or OPENROUTER_API_KEY and translate again, or port this file by hand.",
+            }
+        ]
+
+    @staticmethod
+    def _score_file(issues: list) -> tuple:
+        """Return (syntax_score, static_score) for one file, each 0-100."""
+        if any(i["rule_code"] == "SYN-007" for i in issues):
+            return 0, 0
+        syntax_errors = sum(
+            1 for i in issues if i["category"] == "Syntax" and i["severity"] == "Error"
+        )
+        static_errors = sum(
+            1
+            for i in issues
+            if i["category"] == "Static Analysis" and i["severity"] == "Error"
+        )
+        static_warnings = sum(
+            1
+            for i in issues
+            if i["category"] == "Static Analysis" and i["severity"] == "Warning"
+        )
+        return (
+            max(0, 100 - syntax_errors * 50),
+            max(0, 100 - (static_errors * 25 + static_warnings * 5)),
+        )
+
     # =========================================================
     # UC-32, UC-33, UC-34, UC-35: Execute Full Verification
     # =========================================================
     def run_verification(self, generated_project: dict) -> dict:
         if not generated_project:
-            raise ValueError("Generated iOS project data is required to run verification.")
+            raise ValueError(
+                "Generated iOS project data is required to run verification."
+            )
 
         gen_id = generated_project.get("id")
         app_name = generated_project.get("app_name") or "MigratedIOSApp"
@@ -415,33 +515,42 @@ class CodeVerifier:
         files = generated_project.get("files") or []
 
         if not files:
-            raise ValueError("No generated files found in the selected iOS project build.")
+            raise ValueError(
+                "No generated files found in the selected iOS project build."
+            )
 
         all_issues = []
-        files_checked = 0
+        file_scores = []
 
         for f in files:
             rel_path = f.get("relative_path") or f.get("file_name") or "Unknown.swift"
             file_type = (f.get("file_type") or "").lower()
             content = f.get("content") or ""
 
-            if file_type == "swift" or rel_path.endswith(".swift"):
-                files_checked += 1
-                all_issues.extend(self._validate_swift_syntax(rel_path, content))
-                all_issues.extend(self._analyze_swift_static(rel_path, content))
-            elif file_type == "plist" or rel_path.endswith(".plist"):
-                files_checked += 1
-                all_issues.extend(self._validate_plist_syntax(rel_path, content))
+            if rel_path.endswith(".plist"):
+                issues = self._validate_plist_syntax(rel_path, content)
+            elif file_type == "swift" or rel_path.endswith(".swift"):
+                issues = self._validate_swift_syntax(rel_path, content)
+                issues += self._analyze_swift_static(rel_path, content)
+                issues += self._detect_untranslated(rel_path, content)
+            else:
+                continue
 
-        syntax_errors = sum(1 for i in all_issues if i["category"] == "Syntax" and i["severity"] == "Error")
-        static_errors = sum(1 for i in all_issues if i["category"] == "Static Analysis" and i["severity"] == "Error")
-        static_warnings = sum(1 for i in all_issues if i["category"] == "Static Analysis" and i["severity"] == "Warning")
+            all_issues.extend(issues)
+            file_scores.append(self._score_file(issues))
+
+        files_checked = len(file_scores)
+        if not files_checked:
+            raise ValueError(
+                "The selected build has no Swift or plist files to verify."
+            )
 
         error_count = sum(1 for i in all_issues if i["severity"] == "Error")
         warning_count = sum(1 for i in all_issues if i["severity"] == "Warning")
 
-        syntax_score = max(0, 100 - (syntax_errors * 15))
-        static_score = max(0, 100 - (static_errors * 12 + static_warnings * 3))
+        # Average per file, so one bad file cannot zero a large project
+        syntax_score = round(sum(s for s, _ in file_scores) / files_checked)
+        static_score = round(sum(s for _, s in file_scores) / files_checked)
         overall_score = round((syntax_score * 0.55) + (static_score * 0.45))
 
         if error_count == 0 and overall_score >= 85:
@@ -508,12 +617,16 @@ class CodeVerifier:
     # =========================================================
     def list_reports(self) -> list:
         with self._get_conn() as conn:
-            rows = conn.execute("SELECT * FROM verification_reports ORDER BY id DESC").fetchall()
+            rows = conn.execute(
+                "SELECT * FROM verification_reports ORDER BY id DESC"
+            ).fetchall()
         return [dict(r) for r in rows]
 
     def get_report(self, report_id: int) -> dict:
         with self._get_conn() as conn:
-            row = conn.execute("SELECT * FROM verification_reports WHERE id = ?", (report_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM verification_reports WHERE id = ?", (report_id,)
+            ).fetchone()
             if not row:
                 raise LookupError("Verification report not found.")
 
@@ -557,20 +670,28 @@ class CodeVerifier:
     ) -> dict:
         role_norm = (verifier_role or "").strip().lower()
         if role_norm not in ("verifier", "admin"):
-            raise PermissionError("Only users with the Verifier or Admin role can submit verification decisions.")
+            raise PermissionError(
+                "Only users with the Verifier or Admin role can submit verification decisions."
+            )
 
         allowed_decisions = {"Approved", "Conditional Approval", "Rejected"}
         if decision not in allowed_decisions:
-            raise ValueError(f"Invalid verification decision. Choose from: {', '.join(sorted(allowed_decisions))}.")
+            raise ValueError(
+                f"Invalid verification decision. Choose from: {', '.join(sorted(allowed_decisions))}."
+            )
 
         clean_name = (verifier_name or "Assigned Verifier").strip()
         clean_notes = (notes or "").strip()
         if decision == "Rejected" and not clean_notes:
-            raise ValueError("Please provide review remarks explaining why the build was rejected.")
+            raise ValueError(
+                "Please provide review remarks explaining why the build was rejected."
+            )
 
         now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
         with self._get_conn() as conn:
-            existing = conn.execute("SELECT * FROM verification_reports WHERE id = ?", (report_id,)).fetchone()
+            existing = conn.execute(
+                "SELECT * FROM verification_reports WHERE id = ?", (report_id,)
+            ).fetchone()
             if not existing:
                 raise LookupError("Verification report not found.")
 
@@ -591,7 +712,11 @@ class CodeVerifier:
                 new_build_status = (
                     "Verified"
                     if decision == "Approved"
-                    else ("Conditional" if decision == "Conditional Approval" else "Needs Revision")
+                    else (
+                        "Conditional"
+                        if decision == "Conditional Approval"
+                        else "Needs Revision"
+                    )
                 )
                 conn.execute(
                     "UPDATE generated_projects SET status = ? WHERE id = ?",
@@ -614,12 +739,16 @@ class CodeVerifier:
     ) -> dict:
         role_norm = (verifier_role or "").strip().lower()
         if role_norm not in ("verifier", "admin"):
-            raise PermissionError("Only users with the Verifier or Admin role can upload verification proof.")
+            raise PermissionError(
+                "Only users with the Verifier or Admin role can upload verification proof."
+            )
 
         if not uploaded_file or not uploaded_file.filename:
             raise ValueError("Please select a verification proof file to upload.")
 
-        original_name = secure_filename(uploaded_file.filename) or "verification_proof.txt"
+        original_name = (
+            secure_filename(uploaded_file.filename) or "verification_proof.txt"
+        )
         ext = os.path.splitext(original_name)[1].lower()
         if ext not in self.ALLOWED_PROOF_EXTENSIONS:
             raise ValueError(
@@ -633,7 +762,9 @@ class CodeVerifier:
 
         now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
         with self._get_conn() as conn:
-            existing = conn.execute("SELECT id FROM verification_reports WHERE id = ?", (report_id,)).fetchone()
+            existing = conn.execute(
+                "SELECT id FROM verification_reports WHERE id = ?", (report_id,)
+            ).fetchone()
             if not existing:
                 if os.path.exists(full_path):
                     os.remove(full_path)
@@ -663,7 +794,9 @@ class CodeVerifier:
 
     def get_proof_file(self, proof_id: int) -> tuple:
         with self._get_conn() as conn:
-            row = conn.execute("SELECT * FROM verification_proofs WHERE id = ?", (proof_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM verification_proofs WHERE id = ?", (proof_id,)
+            ).fetchone()
             if not row:
                 raise LookupError("Verification proof artifact not found.")
 

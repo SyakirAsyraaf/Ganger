@@ -12,6 +12,7 @@ Pipeline for every file:
 produced, so the API can report honestly (engine, model, syntax_ok, warnings).
 `translate_logic` / `translate_backend` keep returning plain strings for old callers.
 """
+
 import os
 import re
 import requests
@@ -19,6 +20,7 @@ import requests
 from modules.swift_check import check_swift_syntax
 from modules.kotlin_rules import KotlinToSwift
 from modules.data_layer_rules import DataLayerTranslator
+from modules.java_rules import JavaToSwift
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
@@ -40,7 +42,9 @@ Hard rules:
 - If something has no safe equivalent, keep the surrounding code compiling and add a `// TODO(manual): ...` comment.
 - Use `import Foundation` (+ `Combine` / `SwiftData` / `SwiftUI` only when used)."""
 
-LOGIC_PROMPT = COMMON_RULES + """
+LOGIC_PROMPT = (
+    COMMON_RULES
+    + """
 Mapping guide:
 - ViewModel/Activity/Fragment -> `@MainActor final class X: ObservableObject`; var state -> `@Published`.
 - MutableStateFlow/MutableLiveData -> `@Published private(set) var`; drop the public read-only alias.
@@ -49,6 +53,7 @@ Mapping guide:
 - Kotlin string templates -> Swift interpolation; when -> switch; List/Map/Set -> [T]/[K: V]/Set<T>.
 - Toast/Intent/startActivity/Context -> `// TODO(manual)` comment with the intent of the code.
 - SharedPreferences -> UserDefaults; Room -> SwiftData; Hilt/Dagger injection -> plain init parameters."""
+)
 
 BACKEND_PROMPT = COMMON_RULES + """
 Mapping guide:
@@ -60,11 +65,29 @@ Mapping guide:
 
 
 class AITranslator:
-    def __init__(self, api_key: str = None, anthropic_key: str = None, models=None, timeout: int = 90):
-        self.openrouter_key = api_key if api_key is not None else os.environ.get("OPENROUTER_API_KEY", "")
-        self.anthropic_key = anthropic_key if anthropic_key is not None else os.environ.get("ANTHROPIC_API_KEY", "")
-        self.anthropic_model = os.environ.get("GANGER_ANTHROPIC_MODEL", "claude-sonnet-4-6")
-        env_models = [m.strip() for m in os.environ.get("GANGER_MODELS", "").split(",") if m.strip()]
+    def __init__(
+        self,
+        api_key: str = None,
+        anthropic_key: str = None,
+        models=None,
+        timeout: int = 90,
+    ):
+        self.openrouter_key = (
+            api_key if api_key is not None else os.environ.get("OPENROUTER_API_KEY", "")
+        )
+        self.anthropic_key = (
+            anthropic_key
+            if anthropic_key is not None
+            else os.environ.get("ANTHROPIC_API_KEY", "")
+        )
+        self.anthropic_model = os.environ.get(
+            "GANGER_ANTHROPIC_MODEL", "claude-sonnet-4-6"
+        )
+        env_models = [
+            m.strip()
+            for m in os.environ.get("GANGER_MODELS", "").split(",")
+            if m.strip()
+        ]
         self._models = models or env_models or None
         self.timeout = int(os.environ.get("GANGER_AI_TIMEOUT", timeout))
         self.max_tokens = int(os.environ.get("GANGER_AI_MAX_TOKENS", 8000))
@@ -90,8 +113,21 @@ class AITranslator:
             r = requests.get(OPENROUTER_MODELS_URL, timeout=10)
             data = r.json().get("data", [])
             free = [m for m in data if str(m.get("id", "")).endswith(":free")]
-            pref = ("coder", "qwen", "deepseek", "llama", "gpt-oss", "gemini", "mistral")
-            free.sort(key=lambda m: (not any(p in m["id"] for p in pref), -(m.get("context_length") or 0)))
+            pref = (
+                "coder",
+                "qwen",
+                "deepseek",
+                "llama",
+                "gpt-oss",
+                "gemini",
+                "mistral",
+            )
+            free.sort(
+                key=lambda m: (
+                    not any(p in m["id"] for p in pref),
+                    -(m.get("context_length") or 0),
+                )
+            )
             ids = [m["id"] for m in free[:5]]
             if ids:
                 self._models = ids
@@ -105,8 +141,17 @@ class AITranslator:
     def _call_anthropic(self, system: str, messages: list):
         r = requests.post(
             ANTHROPIC_URL,
-            headers={"x-api-key": self.anthropic_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-            json={"model": self.anthropic_model, "max_tokens": self.max_tokens, "system": system, "messages": messages},
+            headers={
+                "x-api-key": self.anthropic_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json={
+                "model": self.anthropic_model,
+                "max_tokens": self.max_tokens,
+                "system": system,
+                "messages": messages,
+            },
             timeout=self.timeout,
         )
         r.raise_for_status()
@@ -117,14 +162,25 @@ class AITranslator:
     def _call_openrouter(self, model: str, system: str, messages: list):
         r = requests.post(
             OPENROUTER_URL,
-            headers={"Authorization": f"Bearer {self.openrouter_key}", "Content-Type": "application/json"},
-            json={"model": model, "temperature": 0.1, "max_tokens": self.max_tokens,
-                  "messages": [{"role": "system", "content": system}] + messages},
+            headers={
+                "Authorization": f"Bearer {self.openrouter_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": model,
+                "temperature": 0.1,
+                "max_tokens": self.max_tokens,
+                "messages": [{"role": "system", "content": system}] + messages,
+            },
             timeout=self.timeout,
         )
         r.raise_for_status()
         ch = r.json()["choices"][0]
-        return ch["message"]["content"] or "", model, ch.get("finish_reason") == "length"
+        return (
+            ch["message"]["content"] or "",
+            model,
+            ch.get("finish_reason") == "length",
+        )
 
     def _providers(self):
         if self.anthropic_key:
@@ -142,7 +198,9 @@ class AITranslator:
         return re.sub(r"^```(?:swift)?|```$", "", text.strip(), flags=re.M).strip()
 
     # ------------------------------------------------------------ core
-    def _translate(self, system: str, code: str, filename: str, rules_fn, kind: str) -> dict:
+    def _translate(
+        self, system: str, code: str, filename: str, rules_fn, kind: str
+    ) -> dict:
         self.last_errors = []
         warnings = []
         lang = "java" if filename.endswith(".java") else "kotlin"
@@ -151,8 +209,11 @@ class AITranslator:
 
         for provider, model in self._providers():
             try:
-                call = (lambda msgs: self._call_anthropic(system, msgs)) if provider == "anthropic" \
+                call = (
+                    (lambda msgs: self._call_anthropic(system, msgs))
+                    if provider == "anthropic"
                     else (lambda msgs, m=model: self._call_openrouter(m, system, msgs))
+                )
                 raw, used, truncated = call(messages)
                 if truncated:
                     self.last_errors.append(f"{used}: output truncated")
@@ -163,42 +224,91 @@ class AITranslator:
                     continue
                 check = check_swift_syntax(swift)
                 if check["ok"] is False:  # one repair round with parser feedback
-                    errs = "\n".join(f"line {e['line']}: {e['text']}" for e in check["errors"])
+                    errs = "\n".join(
+                        f"line {e['line']}: {e['text']}" for e in check["errors"]
+                    )
                     repair = messages + [
                         {"role": "assistant", "content": swift},
-                        {"role": "user", "content": f"That Swift has syntax errors:\n{errs}\nReturn the corrected complete file only."},
+                        {
+                            "role": "user",
+                            "content": f"That Swift has syntax errors:\n{errs}\nReturn the corrected complete file only.",
+                        },
                     ]
                     raw2, used, truncated2 = call(repair)
                     swift2 = self._clean(raw2)
                     check2 = check_swift_syntax(swift2)
-                    if not truncated2 and len(swift2) > 20 and check2["ok"] is not False:
+                    if (
+                        not truncated2
+                        and len(swift2) > 20
+                        and check2["ok"] is not False
+                    ):
                         swift, check = swift2, check2
                 if check["ok"] is False:
-                    warnings.append("AI output still had syntax errors: " + "; ".join(e["text"] for e in check["errors"][:3]))
+                    warnings.append(
+                        "AI output still had syntax errors: "
+                        + "; ".join(e["text"] for e in check["errors"][:3])
+                    )
                     self.last_errors.append(f"{used}: syntax errors after repair")
                     continue
-                return {"code": swift, "engine": "ai", "model": used, "syntax_ok": check["ok"], "warnings": warnings}
+                return {
+                    "code": swift,
+                    "engine": "ai",
+                    "model": used,
+                    "syntax_ok": check["ok"],
+                    "warnings": warnings,
+                }
             except Exception as e:  # network, auth, rate limit, bad JSON...
-                self.last_errors.append(f"{provider}:{model or self.anthropic_model}: {str(e)[:120]}")
+                self.last_errors.append(
+                    f"{provider}:{model or self.anthropic_model}: {str(e)[:120]}"
+                )
 
         # ---- fallback: deterministic rules
+        # The Kotlin rule translators cannot read Java, so Java has its own
+        if lang == "java":
+            rules_fn = JavaToSwift().translate
         res = rules_fn(code, filename)
         if self.ai_enabled:
-            warnings.append("AI translation failed (" + "; ".join(self.last_errors[-3:]) + "); used rule-based translation.")
+            warnings.append(
+                "AI translation failed ("
+                + "; ".join(self.last_errors[-3:])
+                + "); used rule-based translation."
+            )
         else:
-            warnings.append("No AI key configured (set ANTHROPIC_API_KEY or OPENROUTER_API_KEY in .env); used rule-based translation.")
+            warnings.append(
+                "No AI key configured (set ANTHROPIC_API_KEY or OPENROUTER_API_KEY in .env); used rule-based translation."
+            )
         check = check_swift_syntax(res["code"])
         if check["ok"] is False:
-            warnings.append("Rule-based output has syntax issues near: " + "; ".join(e["text"] for e in check["errors"][:3]))
-        return {"code": res["code"], "engine": "rules", "model": None, "syntax_ok": check["ok"],
-                "warnings": warnings + res.get("warnings", [])}
+            warnings.append(
+                "Rule-based output has syntax issues near: "
+                + "; ".join(e["text"] for e in check["errors"][:3])
+            )
+        return {
+            "code": res["code"],
+            "engine": "rules",
+            "model": None,
+            "syntax_ok": check["ok"],
+            "warnings": warnings + res.get("warnings", []),
+        }
 
     # ------------------------------------------------------------ public API
     def translate_logic_ex(self, code: str, filename: str = "") -> dict:
-        return self._translate(LOGIC_PROMPT, code, filename, lambda c, f: KotlinToSwift().translate(c, f), "logic")
+        return self._translate(
+            LOGIC_PROMPT,
+            code,
+            filename,
+            lambda c, f: KotlinToSwift().translate(c, f),
+            "logic",
+        )
 
     def translate_backend_ex(self, code: str, filename: str = "") -> dict:
-        return self._translate(BACKEND_PROMPT, code, filename, lambda c, f: DataLayerTranslator().translate(c, f), "backend")
+        return self._translate(
+            BACKEND_PROMPT,
+            code,
+            filename,
+            lambda c, f: DataLayerTranslator().translate(c, f),
+            "backend",
+        )
 
     def translate_logic(self, code_string: str, filename: str = "") -> str:
         return self.translate_logic_ex(code_string, filename)["code"]

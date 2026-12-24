@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import Topbar from '../components/Topbar'
 import Stepper from '../components/Stepper'
 import Panel from '../components/Panel'
+import CompareView from '../components/CompareView'
 import StatusPill from '../components/StatusPill'
 import * as I from '../components/Icons'
 import {
@@ -41,8 +42,8 @@ function normalizeFile(file, index) {
     (file.category === 'Backend & Data'
       ? 'backend'
       : file.category === 'UI Layout' || isXml
-      ? 'frontend'
-      : 'logic')
+        ? 'frontend'
+        : 'logic')
 
   return {
     id: fileId(file, index),
@@ -62,8 +63,8 @@ function normalizeFile(file, index) {
       (inferredLayer === 'backend'
         ? 'Backend & Data'
         : isXml
-        ? 'UI Layout'
-        : 'Business Logic'),
+          ? 'UI Layout'
+          : 'Business Logic'),
     layer: inferredLayer,
     verification: file.verification || 'Pending',
   }
@@ -164,9 +165,9 @@ export default function Preview() {
     !projectCleared &&
     Boolean(
       location.state?.projectId ||
-        location.state?.files?.length ||
-        activeRepo?.id ||
-        activeRepo?.files?.length
+      location.state?.files?.length ||
+      activeRepo?.id ||
+      activeRepo?.files?.length
     )
   const repoName = hasProject
     ? location.state?.repoName || activeRepo?.repo || 'Project'
@@ -347,12 +348,12 @@ export default function Preview() {
         prev.map((f) =>
           f.id === activeFile.id
             ? {
-                ...f,
-                original_code: xmlSource,
-                swift_code: result.swift_code,
-                ui_tree: result.ui_tree,
-                widget_count: result.widget_count,
-              }
+              ...f,
+              original_code: xmlSource,
+              swift_code: result.swift_code,
+              ui_tree: result.ui_tree,
+              widget_count: result.widget_count,
+            }
             : f
         )
       )
@@ -708,8 +709,8 @@ export default function Preview() {
     !hasProject
       ? '// No project imported. Import and analyze an Android project first.'
       : loading && !activeFile?.swift_code
-      ? '// Generating SwiftUI layout & Swift code...'
-      : activeFile?.swift_code ||
+        ? '// Generating SwiftUI layout & Swift code...'
+        : activeFile?.swift_code ||
         (error ? `// Migration Error:\n// ${error}` : '// No Swift output for this file')
 
   const swiftLines = rightCode.split('\n')
@@ -860,6 +861,23 @@ export default function Preview() {
             }}
           >
             {error}
+          </div>
+        )}
+
+        {activeFile?.swift_code && (
+          <div style={{ marginBottom: 20 }}>
+            <Panel title="Android and iOS comparison">
+              <CompareView
+                key={activeFile.id}
+                source={activeFile.original_code}
+                swift={activeFile.swift_code}
+                sourceName={leftTitle}
+                swiftName={rightTitle}
+                allFiles={resolveSourceFiles()}
+                iosTree={activeFile.ui_tree}
+                iosScreen={activeFile.ui_tree && renderSimulatedNode(activeFile.ui_tree)}
+              />
+            </Panel>
           </div>
         )}
 
@@ -1156,9 +1174,8 @@ export default function Preview() {
         {/* UC-23: Component Mapping Result Table */}
         <div style={{ marginTop: 24 }}>
           <Panel
-            title={`Component Mapping Result (UC-23) · ${
-              fileSpecificMappings.length > 0 ? activeFile?.original_name : 'All Project Components'
-            }`}
+            title={`Component Mapping Result (UC-23) · ${fileSpecificMappings.length > 0 ? activeFile?.original_name : 'All Project Components'
+              }`}
             actions={
               <StatusPill type="success">
                 {displayedMappings.length} {displayedMappings.length === 1 ? 'mapping' : 'mappings'}

@@ -81,9 +81,9 @@ export default function Verification() {
   )
   const initialAppName = hasProject
     ? location.state?.appName ||
-      activeGenerated?.app_name ||
-      activeRepo?.repo ||
-      'MigratedIOSApp'
+    activeGenerated?.app_name ||
+    activeRepo?.repo ||
+    'MigratedIOSApp'
     : 'No Project Imported'
 
   const [report, setReport] = useState(null)
@@ -173,6 +173,21 @@ export default function Verification() {
       }
 
       if (targetGenProjectId) {
+        // Reopen the saved report for this build instead of creating a duplicate on every visit
+        try {
+          const list = await fetchVerificationReports()
+          if (cancelled) return
+          const existing = list.find((r) => r.generated_project_id === Number(targetGenProjectId))
+          if (existing) {
+            const details = await fetchVerificationReportDetails(existing.id)
+            if (cancelled) return
+            setReportHistory(list)
+            syncReportState(details)
+            return
+          }
+        } catch {
+          // fall through and run a fresh verification
+        }
         handleRunVerification(targetGenProjectId)
       }
     }
@@ -299,13 +314,13 @@ export default function Verification() {
               {!hasProject
                 ? 'No project imported. Import, translate, and generate an iOS project first to run verification.'
                 : !canRunVerification
-                ? 'No generated iOS project available yet. Complete translation and iOS project generation first.'
-                : running
-                ? 'Running Swift syntax validation (UC-33) and static code analysis (UC-32)...'
-                : bannerMsg ||
-                  (report
-                    ? `Checked ${report.files_checked} generated files — ${report.error_count} errors, ${report.warning_count} warnings.`
-                    : 'Run verification to inspect generated Swift syntax and static quality.')}
+                  ? 'No generated iOS project available yet. Complete translation and iOS project generation first.'
+                  : running
+                    ? 'Running Swift syntax validation (UC-33) and static code analysis (UC-32)...'
+                    : bannerMsg ||
+                    (report
+                      ? `Checked ${report.files_checked} generated files — ${report.error_count} errors, ${report.warning_count} warnings.`
+                      : 'Run verification to inspect generated Swift syntax and static quality.')}
             </span>
           </div>
           {report && (
@@ -666,10 +681,10 @@ export default function Verification() {
                 {!hasProject
                   ? 'No project imported.'
                   : !report
-                  ? 'No verification report generated yet.'
-                  : running
-                  ? 'Inspecting generated Swift files for syntax and static analysis issues...'
-                  : 'Zero conversion errors or warnings match the active filter. Generated Swift code is clean.'}
+                    ? 'No verification report generated yet.'
+                    : running
+                      ? 'Inspecting generated Swift files for syntax and static analysis issues...'
+                      : 'Zero conversion errors or warnings match the active filter. Generated Swift code is clean.'}
               </div>
             ) : (
               filteredIssues.map((item, idx) => (

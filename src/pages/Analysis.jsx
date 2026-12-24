@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import Topbar from '../components/Topbar'
 import Stepper from '../components/Stepper'
 import Panel from '../components/Panel'
+import CompareView from '../components/CompareView'
 import StatusPill from '../components/StatusPill'
 import * as I from '../components/Icons'
 import { analyzeProjectCode, fetchAllProjects } from '../services/migrationService'
@@ -46,6 +47,7 @@ export default function Analysis() {
   const [selectedScope, setSelectedScope] = useState('all')
   const [activeTab, setActiveTab] = useState('mapping') // 'mapping' | 'components' | 'unsupported' | 'platform'
   const [layerFilter, setLayerFilter] = useState('ALL')
+  const [codeIndex, setCodeIndex] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [analysis, setAnalysis] = useState(null)
@@ -63,8 +65,8 @@ export default function Analysis() {
   const files = projectCleared
     ? []
     : location.state?.files?.length
-    ? location.state.files
-    : activeRepo?.files || []
+      ? location.state.files
+      : activeRepo?.files || []
   const projectId = projectCleared
     ? null
     : location.state?.projectId || activeRepo?.id || null
@@ -182,11 +184,9 @@ export default function Analysis() {
               {!hasProject
                 ? 'No project imported. Import an Android project first to run code analysis.'
                 : loading
-                ? `Analyzing ${files.length} source files for components, APIs, and mappings...`
-                : `Analyzed ${metrics.total_files ?? files.length} files (${
-                    metrics.total_classes ?? 0
-                  } classes, ${metrics.total_functions ?? 0} functions, ${
-                    metrics.total_ui_widgets ?? 0
+                  ? `Analyzing ${files.length} source files for components, APIs, and mappings...`
+                  : `Analyzed ${metrics.total_files ?? files.length} files (${metrics.total_classes ?? 0
+                  } classes, ${metrics.total_functions ?? 0} functions, ${metrics.total_ui_widgets ?? 0
                   } UI widgets). Select translation scope below.`}
             </span>
           </div>
@@ -297,6 +297,12 @@ export default function Analysis() {
                 Component Mapping ({mappings.length})
               </div>
               <div
+                className={`tab-item ${activeTab === 'code' ? 'active' : ''}`}
+                onClick={() => setActiveTab('code')}
+              >
+                What can convert
+              </div>
+              <div
                 className={`tab-item ${activeTab === 'components' ? 'active' : ''}`}
                 onClick={() => setActiveTab('components')}
               >
@@ -330,6 +336,28 @@ export default function Analysis() {
             )}
           </div>
 
+          {activeTab === 'code' && (
+            <Panel
+              title="Line-by-line conversion check"
+              actions={
+                <select className="filter-select" value={codeIndex} onChange={(e) => setCodeIndex(Number(e.target.value))}>
+                  {files.map((f, i) => (
+                    <option key={i} value={i}>{f.filename || f.path}</option>
+                  ))}
+                </select>
+              }
+            >
+              {files.length === 0 ? (
+                <div style={{ fontSize: 12.5, color: '#737373' }}>Import a project to check its code.</div>
+              ) : (
+                <CompareView
+                  source={(files[codeIndex] || files[0]).content || ''}
+                  sourceName={(files[codeIndex] || files[0]).filename || (files[codeIndex] || files[0]).path}
+                />
+              )}
+            </Panel>
+          )}
+
           {/* Tab 1: UC-18 & UC-23 Component Mapping Result */}
           {activeTab === 'mapping' && (
             <Panel
@@ -355,8 +383,8 @@ export default function Analysis() {
                         {!hasProject
                           ? 'No project imported.'
                           : loading
-                          ? 'Generating component mappings...'
-                          : 'No component mappings detected for the selected filter.'}
+                            ? 'Generating component mappings...'
+                            : 'No component mappings detected for the selected filter.'}
                       </td>
                     </tr>
                   ) : (
