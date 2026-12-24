@@ -1,0 +1,12 @@
+// Resource mapping derived from corner_border_rect_gray.xml
+// Original XML:
+/*
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <stroke
+        android:width="1dp"
+        android:color="@color/gray" />
+    <solid android:color="@color/white" />
+</shape>
+
+*/

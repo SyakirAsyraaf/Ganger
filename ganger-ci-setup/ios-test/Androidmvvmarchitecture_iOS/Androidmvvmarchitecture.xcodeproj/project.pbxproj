@@ -1,0 +1,592 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		38E67A1027274E6F83528290 /* MvvmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BDEE136D81348D1A7FBC3B5 /* MvvmApp.swift */; };
+		7E60149A1D6E4AFDB2D48AE1 /* ViewModelProviderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7838291ED9E4AB3B0EFD201 /* ViewModelProviderFactory.swift */; };
+		1A3216987DE642F1BD66D3A4 /* AppDataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9A2F3242194D06B7989812 /* AppDataManager.swift */; };
+		C25BD25FBDA340F2BA315156 /* DataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC5E1ACC71394305B736F7B2 /* DataManager.swift */; };
+		0CC5E3C7545C4E8EA82820EA /* AppDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 598494144ED44D9598CE2E0D /* AppDatabase.swift */; };
+		7488F08A6EC04FD6AEBE8D0C /* AppDbHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2F4C1956D1480C87E5811F /* AppDbHelper.swift */; };
+		E0FD42C060B34740A7616DB9 /* DbHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7777534E6F9B4002BBBE6B50 /* DbHelper.swift */; };
+		2F570BD85A374FD6B31B7F07 /* OptionDao.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF0E5C9872D4B53A2FA9315 /* OptionDao.swift */; };
+		57A1E45BADCB40D5891913C7 /* QuestionDao.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1805EA64F2654C968B1B65F3 /* QuestionDao.swift */; };
+		D380FFA1071F42C1BD4D7525 /* UserDao.swift in Sources */ = {isa = PBXBuildFile; fileRef = 178EE88E350D4AE4815F1395 /* UserDao.swift */; };
+		EE75409F19CC4C6F8CABCF0E /* AppPreferencesHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C80B8499B54174AB0C4E3C /* AppPreferencesHelper.swift */; };
+		F96AE77340464C50A49D3F0E /* PreferencesHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 088C8F4A8B2A411098C383A6 /* PreferencesHelper.swift */; };
+		344DB2247AFC4AA080F41FAC /* ApiError.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B1E2397D1A4380BC015B8F /* ApiError.swift */; };
+		BD71643DE95D48F7839BFD4B /* BlogResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32558E51BC654E56A3428749 /* BlogResponse.swift */; };
+		B8D9B6013BC14AA6AD9B45E3 /* LoginRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C16BBFDD67F498EB5F96331 /* LoginRequest.swift */; };
+		C171165E0B9143589489C3A1 /* LoginResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00B74ED50E6409295766231 /* LoginResponse.swift */; };
+		CBD5F79B72CA4D55AE43FB38 /* LogoutResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58FF58FF0E89475E874A1370 /* LogoutResponse.swift */; };
+		3AF3DF0629E947DA8B00A995 /* OpenSourceResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3618A09C83E0433292124DEA /* OpenSourceResponse.swift */; };
+		BCE9FD712B26442FA7D643A7 /* Option.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53567E52FEA45DAB2D5CE2A /* Option.swift */; };
+		9D66082A89E346BEA949D20A /* Question.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2DBA3D35949FEBC0329FD /* Question.swift */; };
+		2A0B2B74FA744CD79F94035C /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05818000E0FE4750BC0543BC /* User.swift */; };
+		C287868AF2B242ECA93B08ED /* QuestionCardData.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3045359A8ED40F5A773A1A7 /* QuestionCardData.swift */; };
+		433F665EE43E4BEEB2721150 /* ApiEndPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B534744D0C41D3B324F5A6 /* ApiEndPoint.swift */; };
+		BCE51D8D49B14F5587894434 /* ApiHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D8C6B9B184D452886CED93A /* ApiHeader.swift */; };
+		852E45A903594B1D8D46DD70 /* ApiHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2905C04FD0474B82532756 /* ApiHelper.swift */; };
+		6CF546411417453387956325 /* AppApiHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A23D1290DA41929F13E945 /* AppApiHelper.swift */; };
+		A09C8A1828F342D9BC24B077 /* ApiInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4ADB5476E9D4530A3C6CC11 /* ApiInfo.swift */; };
+		160F15AA70F04514AE9BDB81 /* DatabaseInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EC264A7BFA47B5B4DF236F /* DatabaseInfo.swift */; };
+		375BDBA619954C9A9CF0579C /* PreferenceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B48C221F983D46FBACE758A6 /* PreferenceInfo.swift */; };
+		155175085AC843F092067A39 /* ActivityComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A82D4B879F1840BDAD89C8E9 /* ActivityComponent.swift */; };
+		59E54B2DB8404D0EA03D51F4 /* AppComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FFBD56EF4D14753B57D41B1 /* AppComponent.swift */; };
+		8C581D5D9B864D0C989525C9 /* DialogComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6111DF75694C7190314593 /* DialogComponent.swift */; };
+		387E1A09431A43D6979607E0 /* FragmentComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8A427E2B72B4744BFBBC94F /* FragmentComponent.swift */; };
+		7B77A050A17B4265A9591E8E /* ActivityModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA33A1FD3D0F48F1B5F327B2 /* ActivityModule.swift */; };
+		042CAE48F4804B64BA8BE0A8 /* AppModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8195D2A70A54E94A838F506 /* AppModule.swift */; };
+		CBDF98A10B2A405B80CA9379 /* DialogModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6479F18D59B342DDBA72AB23 /* DialogModule.swift */; };
+		3AB8B9B998604784A4975FD9 /* FragmentModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24C7B1D9354428C9B4AAE1C /* FragmentModule.swift */; };
+		B9B6495404B64CD881D1353D /* ActivityScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6E83BD958724F27A78F5D9D /* ActivityScope.swift */; };
+		CBD60DE7DC5A43319D0AE695 /* DialogScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7811A80169564432A02E044F /* DialogScope.swift */; };
+		6E779DA15A784B5F8D99AC6F /* FragmentScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEC9D5C7194485199AF4C33 /* FragmentScope.swift */; };
+		C70ABD728531457199FA8F25 /* AboutFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B736A63974A4A40B57D8BCD /* AboutFragment.swift */; };
+		BAB62BC59F6544EBB780398C /* AboutNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6966A2EB5C745B89961D7D2 /* AboutNavigator.swift */; };
+		D26058253BE547EBA45CD842 /* AboutViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76690AEB043D4B5AA8039E4F /* AboutViewModel.swift */; };
+		DE6802F255DE4017BAC5340D /* BaseActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA2AC8A264C742EFACB87430 /* BaseActivity.swift */; };
+		C87E0F81475D448DA9A89000 /* BaseDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7774F8344FA14EA6B5DACF9C /* BaseDialog.swift */; };
+		9F19ABC3F05343E9BEFBEFAD /* BaseFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3279BAB39F734AB6A483F1C8 /* BaseFragment.swift */; };
+		AE7BB024C0534DC6ADA582E3 /* BaseViewHolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B9964A6FB442F2ADBF1C19 /* BaseViewHolder.swift */; };
+		1085A97BA4714A8A90246627 /* BaseViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 165F620E27FA4AB397565E87 /* BaseViewModel.swift */; };
+		4F90F0807A8A473CADCA864F /* RoundedImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 753FFB85B8154B459AFB7D41 /* RoundedImageView.swift */; };
+		F5D3E42ACDFC4704A65D8C02 /* FeedActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5F363A66B6841DE905F5E26 /* FeedActivity.swift */; };
+		7E9ED2F48B014481A98BB76F /* FeedPagerAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5935B240CE94D7380AB7FF6 /* FeedPagerAdapter.swift */; };
+		F44BD562FD7143A483628C80 /* FeedViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A3EE0D52F440379E4E1143 /* FeedViewModel.swift */; };
+		2D5F4C42D5EA4C50B8E04F9A /* BlogAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3966E92ABB1940AA8E61C682 /* BlogAdapter.swift */; };
+		55A8FD5BF5DF4456BC96F072 /* BlogEmptyItemViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF28153622DD4147B6F1CD62 /* BlogEmptyItemViewModel.swift */; };
+		FE6A9B7BB3BC49B0B44E1F96 /* BlogFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0171E7675C54C359DD8C75A /* BlogFragment.swift */; };
+		A2E7F08F00E64CB18CFD9DE5 /* BlogItemViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 514A841397D1453B9FBA7BBA /* BlogItemViewModel.swift */; };
+		4DAFE17A5C504BDB969E5E11 /* BlogNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B482D1F41C841F4B2C71EDC /* BlogNavigator.swift */; };
+		7006B61D64EE4013BF3E28C6 /* BlogViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A70FCCF4814348B4BC006D /* BlogViewModel.swift */; };
+		F12E06575F2D46D0B0DE8907 /* OpenSourceAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C57174323EB4B92A8038D02 /* OpenSourceAdapter.swift */; };
+		88A24F82E7C14145A35FBDC8 /* OpenSourceEmptyItemViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84E7A6D835EF4763BB3C8044 /* OpenSourceEmptyItemViewModel.swift */; };
+		8545FAB59EAF4BBF850867F4 /* OpenSourceFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A1117E791924C86878050EF /* OpenSourceFragment.swift */; };
+		49E923B4507442F7A1A246C8 /* OpenSourceItemViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8003AE1D6BA44C6F8BC99CE3 /* OpenSourceItemViewModel.swift */; };
+		8D9B12769B1649548135F8CB /* OpenSourceNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D8ACD5C30B42AABCDE27D9 /* OpenSourceNavigator.swift */; };
+		1F5A8C50A41D47D6972F43A9 /* OpenSourceViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 494620688B5043E9AEB204BD /* OpenSourceViewModel.swift */; };
+		7450CFC36AE24844B2908831 /* LoginActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42215DBC065942F5AA6A86E4 /* LoginActivity.swift */; };
+		8CBA10797F174275BEBDDA4B /* LoginNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA1DD03EDDD466D9BD5BC46 /* LoginNavigator.swift */; };
+		A81C5B72ACCF426E905EB511 /* LoginViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DB05909D5548A1967623BE /* LoginViewModel.swift */; };
+		A14DFCD7FCE049B0AFF8BCAA /* MainActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6475B69DC9D4DDB82B92331 /* MainActivity.swift */; };
+		6E1D2E371BA941E79A172BFA /* MainNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C4BF7E68E249BD9D6160E9 /* MainNavigator.swift */; };
+		6B3BE04367BB435E8AA59407 /* MainViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A807D0C93143539E219FC0 /* MainViewModel.swift */; };
+		5F4A2ECC18824314A9427421 /* QuestionCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1131AC77715488097C7266E /* QuestionCard.swift */; };
+		0A6F1B491FFD469495988500 /* RateUsCallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45528B0B8F3E44EFAD7EEF83 /* RateUsCallback.swift */; };
+		82ADFED4053A4254BE33025B /* RateUsDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B484E48AFA4C79B582A5FE /* RateUsDialog.swift */; };
+		AF1E47D64CC145BC9A7C76D5 /* RateUsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8A31D4335884637925C160E /* RateUsViewModel.swift */; };
+		1B0EE24501B24F9E80357472 /* SplashActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCD278899BB84169878B483E /* SplashActivity.swift */; };
+		2144E71B5F3E4A9ABC38C484 /* SplashNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F419625340740338DC5E824 /* SplashNavigator.swift */; };
+		041087D6BD394E8395C824EB /* SplashViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA50197FDAF44224BC94B168 /* SplashViewModel.swift */; };
+		413CAFBE7FEB4E418B2D7EF4 /* AppConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9136D72CAEB44C06B0033BCB /* AppConstants.swift */; };
+		DBCFA07F520D4E799A84CFAA /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8864F3C1554E1295C5C74D /* AppLogger.swift */; };
+		B604EA39AA4245C9ACA15539 /* AppUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E88A0FB25A6C43B387EA293B /* AppUtils.swift */; };
+		9A990920FCB44B19BFC0621D /* BindingUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B5024228774FA8B734A6EB /* BindingUtils.swift */; };
+		3319EF0A8E8D4BD497CD6CEA /* CommonUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E04844B69D454EC687F24ABA /* CommonUtils.swift */; };
+		FC6A9DC97C044C8999A14C8A /* NetworkUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E54550FF5F334D2C8E864B77 /* NetworkUtils.swift */; };
+		884A0D529A7F4060830AEBFE /* ScreenUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707E53667CB54DBDBA7E3709 /* ScreenUtils.swift */; };
+		9390221C0D004E0F9F924B3D /* ViewAnimationUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDF98B36B0AC46758AC761C7 /* ViewAnimationUtils.swift */; };
+		DDC0303FD9264281B3DF2DF7 /* ViewUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC883DD6446D468A944B9A56 /* ViewUtils.swift */; };
+		D2B4A0D395D04277B82B597E /* AppSchedulerProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 072D4617D2B543FFA3258E11 /* AppSchedulerProvider.swift */; };
+		584089142523402EB5FB3C9F /* SchedulerProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED8A6F87ABF54E13AE73719F /* SchedulerProvider.swift */; };
+		0A9BD109E5DE46EF97143808 /* CardLayoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D337C3E1FD4E4CB7BB530E /* CardLayoutView.swift */; };
+		B8A263B92B734C618243436D /* ActivityFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F583F7F6B5E4680928C36A8 /* ActivityFeedView.swift */; };
+		D8E19510B97B46C79235DCA0 /* ActivityLoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A91790A013D493FBB68B540 /* ActivityLoginView.swift */; };
+		D2B744A8622548E4AFEE3751 /* ActivityMainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960E61132D3C4848A8D9E495 /* ActivityMainView.swift */; };
+		5EFB0E77964B4FAD97319D3E /* ActivitySplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 560E90AFAFDA43ED81B63F26 /* ActivitySplashView.swift */; };
+		A7596A8461994062BA18E1F8 /* CardLayoutView2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49A3231C1EF149FEBD5D6372 /* CardLayoutView2.swift */; };
+		26C5576B9EE94841A9F4D5BC /* DialogRateUsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF982ABC77384A66AC3DFAB5 /* DialogRateUsView.swift */; };
+		90BD4F4DF3B2400C8F53AB50 /* FragmentAboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A78420E8F274CBF823C0E6F /* FragmentAboutView.swift */; };
+		E995B4D6D8AB4AC7A8E5776E /* FragmentBlogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9DFDD048784ACABD84A166 /* FragmentBlogView.swift */; };
+		55581C124D634C06A59B7FE3 /* FragmentOpenSourceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A50FB9A812440D1BB1931B9 /* FragmentOpenSourceView.swift */; };
+		95DA10E1CA1449468BCF04E3 /* ItemBlogEmptyViewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01DB5DCB86854B85B946ED21 /* ItemBlogEmptyViewView.swift */; };
+		A7BA6FBCCE2C4760AAD9504C /* ItemBlogViewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D9BECF56C5544FBAC48F0B7 /* ItemBlogViewView.swift */; };
+		1A3DBE92A1C8480DBBBBB395 /* ItemOpenSourceEmptyViewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F68AE6590C84C96B145FCFE /* ItemOpenSourceEmptyViewView.swift */; };
+		2B64756B98304CD2B1BEF0AA /* ItemOpenSourceViewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87B1CC409B844A7599A20144 /* ItemOpenSourceViewView.swift */; };
+		C3536AC19525439F95CCFBC0 /* NavHeaderMainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B6E1AFFD28413AA110E77E /* NavHeaderMainView.swift */; };
+		A242DD7949B8442AA8C181F8 /* ProgressDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20870FA117984BB790DD9614 /* ProgressDialogView.swift */; };
+		9FD48691213540EEB9875EA9 /* ColorPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D57032D47AB142FC812C0699 /* ColorPalette.swift */; };
+		91CEC29E6A774A0595AFC62B /* AndroidmvvmarchitectureApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62F720404D78493294C2D057 /* AndroidmvvmarchitectureApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		6AE51B4AF86F432F82D83744 /* Androidmvvmarchitecture.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Androidmvvmarchitecture.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3BDEE136D81348D1A7FBC3B5 /* MvvmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/MvvmApp.swift"; sourceTree = SOURCE_ROOT; };
+		B7838291ED9E4AB3B0EFD201 /* ViewModelProviderFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ViewModelProviderFactory.swift"; sourceTree = SOURCE_ROOT; };
+		ED9A2F3242194D06B7989812 /* AppDataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/AppDataManager.swift"; sourceTree = SOURCE_ROOT; };
+		DC5E1ACC71394305B736F7B2 /* DataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/DataManager.swift"; sourceTree = SOURCE_ROOT; };
+		598494144ED44D9598CE2E0D /* AppDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/AppDatabase.swift"; sourceTree = SOURCE_ROOT; };
+		1D2F4C1956D1480C87E5811F /* AppDbHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/AppDbHelper.swift"; sourceTree = SOURCE_ROOT; };
+		7777534E6F9B4002BBBE6B50 /* DbHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/DbHelper.swift"; sourceTree = SOURCE_ROOT; };
+		5EF0E5C9872D4B53A2FA9315 /* OptionDao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/OptionDao.swift"; sourceTree = SOURCE_ROOT; };
+		1805EA64F2654C968B1B65F3 /* QuestionDao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/QuestionDao.swift"; sourceTree = SOURCE_ROOT; };
+		178EE88E350D4AE4815F1395 /* UserDao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/UserDao.swift"; sourceTree = SOURCE_ROOT; };
+		83C80B8499B54174AB0C4E3C /* AppPreferencesHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/AppPreferencesHelper.swift"; sourceTree = SOURCE_ROOT; };
+		088C8F4A8B2A411098C383A6 /* PreferencesHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/PreferencesHelper.swift"; sourceTree = SOURCE_ROOT; };
+		C3B1E2397D1A4380BC015B8F /* ApiError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/ApiError.swift"; sourceTree = SOURCE_ROOT; };
+		32558E51BC654E56A3428749 /* BlogResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/BlogResponse.swift"; sourceTree = SOURCE_ROOT; };
+		9C16BBFDD67F498EB5F96331 /* LoginRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/LoginRequest.swift"; sourceTree = SOURCE_ROOT; };
+		D00B74ED50E6409295766231 /* LoginResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/LoginResponse.swift"; sourceTree = SOURCE_ROOT; };
+		58FF58FF0E89475E874A1370 /* LogoutResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/LogoutResponse.swift"; sourceTree = SOURCE_ROOT; };
+		3618A09C83E0433292124DEA /* OpenSourceResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/OpenSourceResponse.swift"; sourceTree = SOURCE_ROOT; };
+		E53567E52FEA45DAB2D5CE2A /* Option.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/Option.swift"; sourceTree = SOURCE_ROOT; };
+		B1C2DBA3D35949FEBC0329FD /* Question.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/Question.swift"; sourceTree = SOURCE_ROOT; };
+		05818000E0FE4750BC0543BC /* User.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/User.swift"; sourceTree = SOURCE_ROOT; };
+		D3045359A8ED40F5A773A1A7 /* QuestionCardData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/QuestionCardData.swift"; sourceTree = SOURCE_ROOT; };
+		D8B534744D0C41D3B324F5A6 /* ApiEndPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/ApiEndPoint.swift"; sourceTree = SOURCE_ROOT; };
+		7D8C6B9B184D452886CED93A /* ApiHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/ApiHeader.swift"; sourceTree = SOURCE_ROOT; };
+		7D2905C04FD0474B82532756 /* ApiHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/ApiHelper.swift"; sourceTree = SOURCE_ROOT; };
+		C9A23D1290DA41929F13E945 /* AppApiHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/AppApiHelper.swift"; sourceTree = SOURCE_ROOT; };
+		A4ADB5476E9D4530A3C6CC11 /* ApiInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ApiInfo.swift"; sourceTree = SOURCE_ROOT; };
+		A5EC264A7BFA47B5B4DF236F /* DatabaseInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/DatabaseInfo.swift"; sourceTree = SOURCE_ROOT; };
+		B48C221F983D46FBACE758A6 /* PreferenceInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/PreferenceInfo.swift"; sourceTree = SOURCE_ROOT; };
+		A82D4B879F1840BDAD89C8E9 /* ActivityComponent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ActivityComponent.swift"; sourceTree = SOURCE_ROOT; };
+		8FFBD56EF4D14753B57D41B1 /* AppComponent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AppComponent.swift"; sourceTree = SOURCE_ROOT; };
+		FC6111DF75694C7190314593 /* DialogComponent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/DialogComponent.swift"; sourceTree = SOURCE_ROOT; };
+		E8A427E2B72B4744BFBBC94F /* FragmentComponent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/FragmentComponent.swift"; sourceTree = SOURCE_ROOT; };
+		DA33A1FD3D0F48F1B5F327B2 /* ActivityModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ActivityModule.swift"; sourceTree = SOURCE_ROOT; };
+		A8195D2A70A54E94A838F506 /* AppModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Services/AppModule.swift"; sourceTree = SOURCE_ROOT; };
+		6479F18D59B342DDBA72AB23 /* DialogModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/DialogModule.swift"; sourceTree = SOURCE_ROOT; };
+		E24C7B1D9354428C9B4AAE1C /* FragmentModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/FragmentModule.swift"; sourceTree = SOURCE_ROOT; };
+		C6E83BD958724F27A78F5D9D /* ActivityScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ActivityScope.swift"; sourceTree = SOURCE_ROOT; };
+		7811A80169564432A02E044F /* DialogScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/DialogScope.swift"; sourceTree = SOURCE_ROOT; };
+		5CEC9D5C7194485199AF4C33 /* FragmentScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/FragmentScope.swift"; sourceTree = SOURCE_ROOT; };
+		5B736A63974A4A40B57D8BCD /* AboutFragment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AboutFragment.swift"; sourceTree = SOURCE_ROOT; };
+		A6966A2EB5C745B89961D7D2 /* AboutNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AboutNavigator.swift"; sourceTree = SOURCE_ROOT; };
+		76690AEB043D4B5AA8039E4F /* AboutViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AboutViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		FA2AC8A264C742EFACB87430 /* BaseActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BaseActivity.swift"; sourceTree = SOURCE_ROOT; };
+		7774F8344FA14EA6B5DACF9C /* BaseDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BaseDialog.swift"; sourceTree = SOURCE_ROOT; };
+		3279BAB39F734AB6A483F1C8 /* BaseFragment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BaseFragment.swift"; sourceTree = SOURCE_ROOT; };
+		F2B9964A6FB442F2ADBF1C19 /* BaseViewHolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BaseViewHolder.swift"; sourceTree = SOURCE_ROOT; };
+		165F620E27FA4AB397565E87 /* BaseViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BaseViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		753FFB85B8154B459AFB7D41 /* RoundedImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/RoundedImageView.swift"; sourceTree = SOURCE_ROOT; };
+		C5F363A66B6841DE905F5E26 /* FeedActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/FeedActivity.swift"; sourceTree = SOURCE_ROOT; };
+		A5935B240CE94D7380AB7FF6 /* FeedPagerAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/FeedPagerAdapter.swift"; sourceTree = SOURCE_ROOT; };
+		F0A3EE0D52F440379E4E1143 /* FeedViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/FeedViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		3966E92ABB1940AA8E61C682 /* BlogAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BlogAdapter.swift"; sourceTree = SOURCE_ROOT; };
+		BF28153622DD4147B6F1CD62 /* BlogEmptyItemViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BlogEmptyItemViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		A0171E7675C54C359DD8C75A /* BlogFragment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BlogFragment.swift"; sourceTree = SOURCE_ROOT; };
+		514A841397D1453B9FBA7BBA /* BlogItemViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BlogItemViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		0B482D1F41C841F4B2C71EDC /* BlogNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BlogNavigator.swift"; sourceTree = SOURCE_ROOT; };
+		36A70FCCF4814348B4BC006D /* BlogViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BlogViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		4C57174323EB4B92A8038D02 /* OpenSourceAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/OpenSourceAdapter.swift"; sourceTree = SOURCE_ROOT; };
+		84E7A6D835EF4763BB3C8044 /* OpenSourceEmptyItemViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/OpenSourceEmptyItemViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		6A1117E791924C86878050EF /* OpenSourceFragment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/OpenSourceFragment.swift"; sourceTree = SOURCE_ROOT; };
+		8003AE1D6BA44C6F8BC99CE3 /* OpenSourceItemViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/OpenSourceItemViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		19D8ACD5C30B42AABCDE27D9 /* OpenSourceNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/OpenSourceNavigator.swift"; sourceTree = SOURCE_ROOT; };
+		494620688B5043E9AEB204BD /* OpenSourceViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/OpenSourceViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		42215DBC065942F5AA6A86E4 /* LoginActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/LoginActivity.swift"; sourceTree = SOURCE_ROOT; };
+		1DA1DD03EDDD466D9BD5BC46 /* LoginNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/LoginNavigator.swift"; sourceTree = SOURCE_ROOT; };
+		C0DB05909D5548A1967623BE /* LoginViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/LoginViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		F6475B69DC9D4DDB82B92331 /* MainActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/MainActivity.swift"; sourceTree = SOURCE_ROOT; };
+		89C4BF7E68E249BD9D6160E9 /* MainNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/MainNavigator.swift"; sourceTree = SOURCE_ROOT; };
+		E5A807D0C93143539E219FC0 /* MainViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/MainViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		E1131AC77715488097C7266E /* QuestionCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/QuestionCard.swift"; sourceTree = SOURCE_ROOT; };
+		45528B0B8F3E44EFAD7EEF83 /* RateUsCallback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/RateUsCallback.swift"; sourceTree = SOURCE_ROOT; };
+		76B484E48AFA4C79B582A5FE /* RateUsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/RateUsDialog.swift"; sourceTree = SOURCE_ROOT; };
+		C8A31D4335884637925C160E /* RateUsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/RateUsViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		BCD278899BB84169878B483E /* SplashActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/SplashActivity.swift"; sourceTree = SOURCE_ROOT; };
+		7F419625340740338DC5E824 /* SplashNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/SplashNavigator.swift"; sourceTree = SOURCE_ROOT; };
+		EA50197FDAF44224BC94B168 /* SplashViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/SplashViewModel.swift"; sourceTree = SOURCE_ROOT; };
+		9136D72CAEB44C06B0033BCB /* AppConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AppConstants.swift"; sourceTree = SOURCE_ROOT; };
+		0E8864F3C1554E1295C5C74D /* AppLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AppLogger.swift"; sourceTree = SOURCE_ROOT; };
+		E88A0FB25A6C43B387EA293B /* AppUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AppUtils.swift"; sourceTree = SOURCE_ROOT; };
+		17B5024228774FA8B734A6EB /* BindingUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/BindingUtils.swift"; sourceTree = SOURCE_ROOT; };
+		E04844B69D454EC687F24ABA /* CommonUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/CommonUtils.swift"; sourceTree = SOURCE_ROOT; };
+		E54550FF5F334D2C8E864B77 /* NetworkUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/NetworkUtils.swift"; sourceTree = SOURCE_ROOT; };
+		707E53667CB54DBDBA7E3709 /* ScreenUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ScreenUtils.swift"; sourceTree = SOURCE_ROOT; };
+		FDF98B36B0AC46758AC761C7 /* ViewAnimationUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ViewAnimationUtils.swift"; sourceTree = SOURCE_ROOT; };
+		BC883DD6446D468A944B9A56 /* ViewUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/ViewUtils.swift"; sourceTree = SOURCE_ROOT; };
+		072D4617D2B543FFA3258E11 /* AppSchedulerProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/AppSchedulerProvider.swift"; sourceTree = SOURCE_ROOT; };
+		ED8A6F87ABF54E13AE73719F /* SchedulerProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/ViewModels/SchedulerProvider.swift"; sourceTree = SOURCE_ROOT; };
+		57D337C3E1FD4E4CB7BB530E /* CardLayoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/CardLayoutView.swift"; sourceTree = SOURCE_ROOT; };
+		0F583F7F6B5E4680928C36A8 /* ActivityFeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ActivityFeedView.swift"; sourceTree = SOURCE_ROOT; };
+		5A91790A013D493FBB68B540 /* ActivityLoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ActivityLoginView.swift"; sourceTree = SOURCE_ROOT; };
+		960E61132D3C4848A8D9E495 /* ActivityMainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ActivityMainView.swift"; sourceTree = SOURCE_ROOT; };
+		560E90AFAFDA43ED81B63F26 /* ActivitySplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ActivitySplashView.swift"; sourceTree = SOURCE_ROOT; };
+		49A3231C1EF149FEBD5D6372 /* CardLayoutView2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/CardLayoutView2.swift"; sourceTree = SOURCE_ROOT; };
+		AF982ABC77384A66AC3DFAB5 /* DialogRateUsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/DialogRateUsView.swift"; sourceTree = SOURCE_ROOT; };
+		9A78420E8F274CBF823C0E6F /* FragmentAboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/FragmentAboutView.swift"; sourceTree = SOURCE_ROOT; };
+		9F9DFDD048784ACABD84A166 /* FragmentBlogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/FragmentBlogView.swift"; sourceTree = SOURCE_ROOT; };
+		9A50FB9A812440D1BB1931B9 /* FragmentOpenSourceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/FragmentOpenSourceView.swift"; sourceTree = SOURCE_ROOT; };
+		01DB5DCB86854B85B946ED21 /* ItemBlogEmptyViewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ItemBlogEmptyViewView.swift"; sourceTree = SOURCE_ROOT; };
+		8D9BECF56C5544FBAC48F0B7 /* ItemBlogViewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ItemBlogViewView.swift"; sourceTree = SOURCE_ROOT; };
+		5F68AE6590C84C96B145FCFE /* ItemOpenSourceEmptyViewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ItemOpenSourceEmptyViewView.swift"; sourceTree = SOURCE_ROOT; };
+		87B1CC409B844A7599A20144 /* ItemOpenSourceViewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ItemOpenSourceViewView.swift"; sourceTree = SOURCE_ROOT; };
+		F1B6E1AFFD28413AA110E77E /* NavHeaderMainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/NavHeaderMainView.swift"; sourceTree = SOURCE_ROOT; };
+		20870FA117984BB790DD9614 /* ProgressDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Views/ProgressDialogView.swift"; sourceTree = SOURCE_ROOT; };
+		D57032D47AB142FC812C0699 /* ColorPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/Resources/ColorPalette.swift"; sourceTree = SOURCE_ROOT; };
+		62F720404D78493294C2D057 /* AndroidmvvmarchitectureApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Androidmvvmarchitecture/AndroidmvvmarchitectureApp.swift"; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B57F0895839C43E6AF9992FA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		E703B1307A40450F9B0687E6 = {
+			isa = PBXGroup;
+			children = (
+				6290A9E65582498583369FC9 /* Androidmvvmarchitecture */,
+				7098C39A45C74B06A7D0D77E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		6290A9E65582498583369FC9 /* Androidmvvmarchitecture */ = {
+			isa = PBXGroup;
+			children = (
+				3BDEE136D81348D1A7FBC3B5 /* MvvmApp.swift */,
+				B7838291ED9E4AB3B0EFD201 /* ViewModelProviderFactory.swift */,
+				ED9A2F3242194D06B7989812 /* AppDataManager.swift */,
+				DC5E1ACC71394305B736F7B2 /* DataManager.swift */,
+				598494144ED44D9598CE2E0D /* AppDatabase.swift */,
+				1D2F4C1956D1480C87E5811F /* AppDbHelper.swift */,
+				7777534E6F9B4002BBBE6B50 /* DbHelper.swift */,
+				5EF0E5C9872D4B53A2FA9315 /* OptionDao.swift */,
+				1805EA64F2654C968B1B65F3 /* QuestionDao.swift */,
+				178EE88E350D4AE4815F1395 /* UserDao.swift */,
+				83C80B8499B54174AB0C4E3C /* AppPreferencesHelper.swift */,
+				088C8F4A8B2A411098C383A6 /* PreferencesHelper.swift */,
+				C3B1E2397D1A4380BC015B8F /* ApiError.swift */,
+				32558E51BC654E56A3428749 /* BlogResponse.swift */,
+				9C16BBFDD67F498EB5F96331 /* LoginRequest.swift */,
+				D00B74ED50E6409295766231 /* LoginResponse.swift */,
+				58FF58FF0E89475E874A1370 /* LogoutResponse.swift */,
+				3618A09C83E0433292124DEA /* OpenSourceResponse.swift */,
+				E53567E52FEA45DAB2D5CE2A /* Option.swift */,
+				B1C2DBA3D35949FEBC0329FD /* Question.swift */,
+				05818000E0FE4750BC0543BC /* User.swift */,
+				D3045359A8ED40F5A773A1A7 /* QuestionCardData.swift */,
+				D8B534744D0C41D3B324F5A6 /* ApiEndPoint.swift */,
+				7D8C6B9B184D452886CED93A /* ApiHeader.swift */,
+				7D2905C04FD0474B82532756 /* ApiHelper.swift */,
+				C9A23D1290DA41929F13E945 /* AppApiHelper.swift */,
+				A4ADB5476E9D4530A3C6CC11 /* ApiInfo.swift */,
+				A5EC264A7BFA47B5B4DF236F /* DatabaseInfo.swift */,
+				B48C221F983D46FBACE758A6 /* PreferenceInfo.swift */,
+				A82D4B879F1840BDAD89C8E9 /* ActivityComponent.swift */,
+				8FFBD56EF4D14753B57D41B1 /* AppComponent.swift */,
+				FC6111DF75694C7190314593 /* DialogComponent.swift */,
+				E8A427E2B72B4744BFBBC94F /* FragmentComponent.swift */,
+				DA33A1FD3D0F48F1B5F327B2 /* ActivityModule.swift */,
+				A8195D2A70A54E94A838F506 /* AppModule.swift */,
+				6479F18D59B342DDBA72AB23 /* DialogModule.swift */,
+				E24C7B1D9354428C9B4AAE1C /* FragmentModule.swift */,
+				C6E83BD958724F27A78F5D9D /* ActivityScope.swift */,
+				7811A80169564432A02E044F /* DialogScope.swift */,
+				5CEC9D5C7194485199AF4C33 /* FragmentScope.swift */,
+				5B736A63974A4A40B57D8BCD /* AboutFragment.swift */,
+				A6966A2EB5C745B89961D7D2 /* AboutNavigator.swift */,
+				76690AEB043D4B5AA8039E4F /* AboutViewModel.swift */,
+				FA2AC8A264C742EFACB87430 /* BaseActivity.swift */,
+				7774F8344FA14EA6B5DACF9C /* BaseDialog.swift */,
+				3279BAB39F734AB6A483F1C8 /* BaseFragment.swift */,
+				F2B9964A6FB442F2ADBF1C19 /* BaseViewHolder.swift */,
+				165F620E27FA4AB397565E87 /* BaseViewModel.swift */,
+				753FFB85B8154B459AFB7D41 /* RoundedImageView.swift */,
+				C5F363A66B6841DE905F5E26 /* FeedActivity.swift */,
+				A5935B240CE94D7380AB7FF6 /* FeedPagerAdapter.swift */,
+				F0A3EE0D52F440379E4E1143 /* FeedViewModel.swift */,
+				3966E92ABB1940AA8E61C682 /* BlogAdapter.swift */,
+				BF28153622DD4147B6F1CD62 /* BlogEmptyItemViewModel.swift */,
+				A0171E7675C54C359DD8C75A /* BlogFragment.swift */,
+				514A841397D1453B9FBA7BBA /* BlogItemViewModel.swift */,
+				0B482D1F41C841F4B2C71EDC /* BlogNavigator.swift */,
+				36A70FCCF4814348B4BC006D /* BlogViewModel.swift */,
+				4C57174323EB4B92A8038D02 /* OpenSourceAdapter.swift */,
+				84E7A6D835EF4763BB3C8044 /* OpenSourceEmptyItemViewModel.swift */,
+				6A1117E791924C86878050EF /* OpenSourceFragment.swift */,
+				8003AE1D6BA44C6F8BC99CE3 /* OpenSourceItemViewModel.swift */,
+				19D8ACD5C30B42AABCDE27D9 /* OpenSourceNavigator.swift */,
+				494620688B5043E9AEB204BD /* OpenSourceViewModel.swift */,
+				42215DBC065942F5AA6A86E4 /* LoginActivity.swift */,
+				1DA1DD03EDDD466D9BD5BC46 /* LoginNavigator.swift */,
+				C0DB05909D5548A1967623BE /* LoginViewModel.swift */,
+				F6475B69DC9D4DDB82B92331 /* MainActivity.swift */,
+				89C4BF7E68E249BD9D6160E9 /* MainNavigator.swift */,
+				E5A807D0C93143539E219FC0 /* MainViewModel.swift */,
+				E1131AC77715488097C7266E /* QuestionCard.swift */,
+				45528B0B8F3E44EFAD7EEF83 /* RateUsCallback.swift */,
+				76B484E48AFA4C79B582A5FE /* RateUsDialog.swift */,
+				C8A31D4335884637925C160E /* RateUsViewModel.swift */,
+				BCD278899BB84169878B483E /* SplashActivity.swift */,
+				7F419625340740338DC5E824 /* SplashNavigator.swift */,
+				EA50197FDAF44224BC94B168 /* SplashViewModel.swift */,
+				9136D72CAEB44C06B0033BCB /* AppConstants.swift */,
+				0E8864F3C1554E1295C5C74D /* AppLogger.swift */,
+				E88A0FB25A6C43B387EA293B /* AppUtils.swift */,
+				17B5024228774FA8B734A6EB /* BindingUtils.swift */,
+				E04844B69D454EC687F24ABA /* CommonUtils.swift */,
+				E54550FF5F334D2C8E864B77 /* NetworkUtils.swift */,
+				707E53667CB54DBDBA7E3709 /* ScreenUtils.swift */,
+				FDF98B36B0AC46758AC761C7 /* ViewAnimationUtils.swift */,
+				BC883DD6446D468A944B9A56 /* ViewUtils.swift */,
+				072D4617D2B543FFA3258E11 /* AppSchedulerProvider.swift */,
+				ED8A6F87ABF54E13AE73719F /* SchedulerProvider.swift */,
+				57D337C3E1FD4E4CB7BB530E /* CardLayoutView.swift */,
+				0F583F7F6B5E4680928C36A8 /* ActivityFeedView.swift */,
+				5A91790A013D493FBB68B540 /* ActivityLoginView.swift */,
+				960E61132D3C4848A8D9E495 /* ActivityMainView.swift */,
+				560E90AFAFDA43ED81B63F26 /* ActivitySplashView.swift */,
+				49A3231C1EF149FEBD5D6372 /* CardLayoutView2.swift */,
+				AF982ABC77384A66AC3DFAB5 /* DialogRateUsView.swift */,
+				9A78420E8F274CBF823C0E6F /* FragmentAboutView.swift */,
+				9F9DFDD048784ACABD84A166 /* FragmentBlogView.swift */,
+				9A50FB9A812440D1BB1931B9 /* FragmentOpenSourceView.swift */,
+				01DB5DCB86854B85B946ED21 /* ItemBlogEmptyViewView.swift */,
+				8D9BECF56C5544FBAC48F0B7 /* ItemBlogViewView.swift */,
+				5F68AE6590C84C96B145FCFE /* ItemOpenSourceEmptyViewView.swift */,
+				87B1CC409B844A7599A20144 /* ItemOpenSourceViewView.swift */,
+				F1B6E1AFFD28413AA110E77E /* NavHeaderMainView.swift */,
+				20870FA117984BB790DD9614 /* ProgressDialogView.swift */,
+				D57032D47AB142FC812C0699 /* ColorPalette.swift */,
+				62F720404D78493294C2D057 /* AndroidmvvmarchitectureApp.swift */,
+			);
+			name = Androidmvvmarchitecture;
+			sourceTree = "<group>";
+		};
+		7098C39A45C74B06A7D0D77E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6AE51B4AF86F432F82D83744 /* Androidmvvmarchitecture.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		194FD3217A634FE1A994E88B /* Androidmvvmarchitecture */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 87D3FF663B2C4C548D7A1BAC /* Build configuration list for PBXNativeTarget "Androidmvvmarchitecture" */;
+			buildPhases = (
+				AABC47A27BEB43798D9D4276 /* Sources */,
+				B57F0895839C43E6AF9992FA /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Androidmvvmarchitecture;
+			productName = Androidmvvmarchitecture;
+			productReference = 6AE51B4AF86F432F82D83744 /* Androidmvvmarchitecture.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1BC3CA9971FC45998B6515EE /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+			};
+			buildConfigurationList = 8C23189B426B49618F61DDC5 /* Build configuration list for PBXProject "Androidmvvmarchitecture" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E703B1307A40450F9B0687E6;
+			productRefGroup = 7098C39A45C74B06A7D0D77E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				194FD3217A634FE1A994E88B /* Androidmvvmarchitecture */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AABC47A27BEB43798D9D4276 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				38E67A1027274E6F83528290 /* MvvmApp.swift in Sources */,
+				7E60149A1D6E4AFDB2D48AE1 /* ViewModelProviderFactory.swift in Sources */,
+				1A3216987DE642F1BD66D3A4 /* AppDataManager.swift in Sources */,
+				C25BD25FBDA340F2BA315156 /* DataManager.swift in Sources */,
+				0CC5E3C7545C4E8EA82820EA /* AppDatabase.swift in Sources */,
+				7488F08A6EC04FD6AEBE8D0C /* AppDbHelper.swift in Sources */,
+				E0FD42C060B34740A7616DB9 /* DbHelper.swift in Sources */,
+				2F570BD85A374FD6B31B7F07 /* OptionDao.swift in Sources */,
+				57A1E45BADCB40D5891913C7 /* QuestionDao.swift in Sources */,
+				D380FFA1071F42C1BD4D7525 /* UserDao.swift in Sources */,
+				EE75409F19CC4C6F8CABCF0E /* AppPreferencesHelper.swift in Sources */,
+				F96AE77340464C50A49D3F0E /* PreferencesHelper.swift in Sources */,
+				344DB2247AFC4AA080F41FAC /* ApiError.swift in Sources */,
+				BD71643DE95D48F7839BFD4B /* BlogResponse.swift in Sources */,
+				B8D9B6013BC14AA6AD9B45E3 /* LoginRequest.swift in Sources */,
+				C171165E0B9143589489C3A1 /* LoginResponse.swift in Sources */,
+				CBD5F79B72CA4D55AE43FB38 /* LogoutResponse.swift in Sources */,
+				3AF3DF0629E947DA8B00A995 /* OpenSourceResponse.swift in Sources */,
+				BCE9FD712B26442FA7D643A7 /* Option.swift in Sources */,
+				9D66082A89E346BEA949D20A /* Question.swift in Sources */,
+				2A0B2B74FA744CD79F94035C /* User.swift in Sources */,
+				C287868AF2B242ECA93B08ED /* QuestionCardData.swift in Sources */,
+				433F665EE43E4BEEB2721150 /* ApiEndPoint.swift in Sources */,
+				BCE51D8D49B14F5587894434 /* ApiHeader.swift in Sources */,
+				852E45A903594B1D8D46DD70 /* ApiHelper.swift in Sources */,
+				6CF546411417453387956325 /* AppApiHelper.swift in Sources */,
+				A09C8A1828F342D9BC24B077 /* ApiInfo.swift in Sources */,
+				160F15AA70F04514AE9BDB81 /* DatabaseInfo.swift in Sources */,
+				375BDBA619954C9A9CF0579C /* PreferenceInfo.swift in Sources */,
+				155175085AC843F092067A39 /* ActivityComponent.swift in Sources */,
+				59E54B2DB8404D0EA03D51F4 /* AppComponent.swift in Sources */,
+				8C581D5D9B864D0C989525C9 /* DialogComponent.swift in Sources */,
+				387E1A09431A43D6979607E0 /* FragmentComponent.swift in Sources */,
+				7B77A050A17B4265A9591E8E /* ActivityModule.swift in Sources */,
+				042CAE48F4804B64BA8BE0A8 /* AppModule.swift in Sources */,
+				CBDF98A10B2A405B80CA9379 /* DialogModule.swift in Sources */,
+				3AB8B9B998604784A4975FD9 /* FragmentModule.swift in Sources */,
+				B9B6495404B64CD881D1353D /* ActivityScope.swift in Sources */,
+				CBD60DE7DC5A43319D0AE695 /* DialogScope.swift in Sources */,
+				6E779DA15A784B5F8D99AC6F /* FragmentScope.swift in Sources */,
+				C70ABD728531457199FA8F25 /* AboutFragment.swift in Sources */,
+				BAB62BC59F6544EBB780398C /* AboutNavigator.swift in Sources */,
+				D26058253BE547EBA45CD842 /* AboutViewModel.swift in Sources */,
+				DE6802F255DE4017BAC5340D /* BaseActivity.swift in Sources */,
+				C87E0F81475D448DA9A89000 /* BaseDialog.swift in Sources */,
+				9F19ABC3F05343E9BEFBEFAD /* BaseFragment.swift in Sources */,
+				AE7BB024C0534DC6ADA582E3 /* BaseViewHolder.swift in Sources */,
+				1085A97BA4714A8A90246627 /* BaseViewModel.swift in Sources */,
+				4F90F0807A8A473CADCA864F /* RoundedImageView.swift in Sources */,
+				F5D3E42ACDFC4704A65D8C02 /* FeedActivity.swift in Sources */,
+				7E9ED2F48B014481A98BB76F /* FeedPagerAdapter.swift in Sources */,
+				F44BD562FD7143A483628C80 /* FeedViewModel.swift in Sources */,
+				2D5F4C42D5EA4C50B8E04F9A /* BlogAdapter.swift in Sources */,
+				55A8FD5BF5DF4456BC96F072 /* BlogEmptyItemViewModel.swift in Sources */,
+				FE6A9B7BB3BC49B0B44E1F96 /* BlogFragment.swift in Sources */,
+				A2E7F08F00E64CB18CFD9DE5 /* BlogItemViewModel.swift in Sources */,
+				4DAFE17A5C504BDB969E5E11 /* BlogNavigator.swift in Sources */,
+				7006B61D64EE4013BF3E28C6 /* BlogViewModel.swift in Sources */,
+				F12E06575F2D46D0B0DE8907 /* OpenSourceAdapter.swift in Sources */,
+				88A24F82E7C14145A35FBDC8 /* OpenSourceEmptyItemViewModel.swift in Sources */,
+				8545FAB59EAF4BBF850867F4 /* OpenSourceFragment.swift in Sources */,
+				49E923B4507442F7A1A246C8 /* OpenSourceItemViewModel.swift in Sources */,
+				8D9B12769B1649548135F8CB /* OpenSourceNavigator.swift in Sources */,
+				1F5A8C50A41D47D6972F43A9 /* OpenSourceViewModel.swift in Sources */,
+				7450CFC36AE24844B2908831 /* LoginActivity.swift in Sources */,
+				8CBA10797F174275BEBDDA4B /* LoginNavigator.swift in Sources */,
+				A81C5B72ACCF426E905EB511 /* LoginViewModel.swift in Sources */,
+				A14DFCD7FCE049B0AFF8BCAA /* MainActivity.swift in Sources */,
+				6E1D2E371BA941E79A172BFA /* MainNavigator.swift in Sources */,
+				6B3BE04367BB435E8AA59407 /* MainViewModel.swift in Sources */,
+				5F4A2ECC18824314A9427421 /* QuestionCard.swift in Sources */,
+				0A6F1B491FFD469495988500 /* RateUsCallback.swift in Sources */,
+				82ADFED4053A4254BE33025B /* RateUsDialog.swift in Sources */,
+				AF1E47D64CC145BC9A7C76D5 /* RateUsViewModel.swift in Sources */,
+				1B0EE24501B24F9E80357472 /* SplashActivity.swift in Sources */,
+				2144E71B5F3E4A9ABC38C484 /* SplashNavigator.swift in Sources */,
+				041087D6BD394E8395C824EB /* SplashViewModel.swift in Sources */,
+				413CAFBE7FEB4E418B2D7EF4 /* AppConstants.swift in Sources */,
+				DBCFA07F520D4E799A84CFAA /* AppLogger.swift in Sources */,
+				B604EA39AA4245C9ACA15539 /* AppUtils.swift in Sources */,
+				9A990920FCB44B19BFC0621D /* BindingUtils.swift in Sources */,
+				3319EF0A8E8D4BD497CD6CEA /* CommonUtils.swift in Sources */,
+				FC6A9DC97C044C8999A14C8A /* NetworkUtils.swift in Sources */,
+				884A0D529A7F4060830AEBFE /* ScreenUtils.swift in Sources */,
+				9390221C0D004E0F9F924B3D /* ViewAnimationUtils.swift in Sources */,
+				DDC0303FD9264281B3DF2DF7 /* ViewUtils.swift in Sources */,
+				D2B4A0D395D04277B82B597E /* AppSchedulerProvider.swift in Sources */,
+				584089142523402EB5FB3C9F /* SchedulerProvider.swift in Sources */,
+				0A9BD109E5DE46EF97143808 /* CardLayoutView.swift in Sources */,
+				B8A263B92B734C618243436D /* ActivityFeedView.swift in Sources */,
+				D8E19510B97B46C79235DCA0 /* ActivityLoginView.swift in Sources */,
+				D2B744A8622548E4AFEE3751 /* ActivityMainView.swift in Sources */,
+				5EFB0E77964B4FAD97319D3E /* ActivitySplashView.swift in Sources */,
+				A7596A8461994062BA18E1F8 /* CardLayoutView2.swift in Sources */,
+				26C5576B9EE94841A9F4D5BC /* DialogRateUsView.swift in Sources */,
+				90BD4F4DF3B2400C8F53AB50 /* FragmentAboutView.swift in Sources */,
+				E995B4D6D8AB4AC7A8E5776E /* FragmentBlogView.swift in Sources */,
+				55581C124D634C06A59B7FE3 /* FragmentOpenSourceView.swift in Sources */,
+				95DA10E1CA1449468BCF04E3 /* ItemBlogEmptyViewView.swift in Sources */,
+				A7BA6FBCCE2C4760AAD9504C /* ItemBlogViewView.swift in Sources */,
+				1A3DBE92A1C8480DBBBBB395 /* ItemOpenSourceEmptyViewView.swift in Sources */,
+				2B64756B98304CD2B1BEF0AA /* ItemOpenSourceViewView.swift in Sources */,
+				C3536AC19525439F95CCFBC0 /* NavHeaderMainView.swift in Sources */,
+				A242DD7949B8442AA8C181F8 /* ProgressDialogView.swift in Sources */,
+				9FD48691213540EEB9875EA9 /* ColorPalette.swift in Sources */,
+				91CEC29E6A774A0595AFC62B /* AndroidmvvmarchitectureApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D5ECCACA60FE4F13A13D1C7D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		77F2C4154E2448EF86553A60 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		12C38253487542C0AC3364B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Androidmvvmarchitecture/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ganger.androidmvvmarchitecture;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7ADF032F8F8C4FB9A9E77CF8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Androidmvvmarchitecture/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ganger.androidmvvmarchitecture;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8C23189B426B49618F61DDC5 /* Build configuration list for PBXProject "Androidmvvmarchitecture" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D5ECCACA60FE4F13A13D1C7D /* Debug */,
+				77F2C4154E2448EF86553A60 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		87D3FF663B2C4C548D7A1BAC /* Build configuration list for PBXNativeTarget "Androidmvvmarchitecture" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				12C38253487542C0AC3364B9 /* Debug */,
+				7ADF032F8F8C4FB9A9E77CF8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1BC3CA9971FC45998B6515EE /* Project object */;
+}
