@@ -1,0 +1,29 @@
+name: iOS preview
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios-test/**"
+      - "tools/ios_preview.py"
+      - ".github/workflows/ios-preview.yml"
+
+jobs:
+  preview:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build screens and take screenshots
+        run: python3 tools/ios_preview.py
+      - name: Show results
+        if: always()
+        run: if [ -f preview-out/report.md ]; then cat preview-out/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-preview
+          path: |
+            preview-out/GangerPreview.zip
+            preview-out/screenshots
+            preview-out/report.md
