@@ -1,0 +1,79 @@
+name: iOS compile check
+
+# Compiles the Swift code Ganger generated, using Apple's real compiler on a cloud Mac.
+# How to use: unzip the project downloaded from Ganger into the `ios-test/` folder, then push.
+# Errors appear (1) as red annotations on the run page and (2) as a copy-paste block in the run Summary.
+
+on:
+  push:
+    paths:
+      - "ios-test/**"
+      - ".github/workflows/ios-compile-check.yml"
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Collect Swift files
+        run: |
+          if [ ! -d ios-test ]; then
+            echo "::error::Folder ios-test/ not found. Put the generated iOS project inside it."
+            exit 1
+          fi
+          find ios-test -name '*.swift' -not -name 'Package.swift' -not -path '*/.build/*' | sort > swift-files.txt
+          COUNT=$(wc -l < swift-files.txt | tr -d ' ')
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::No .swift files found under ios-test/."
+            exit 1
+          fi
+          echo "Found $COUNT Swift files:"
+          cat swift-files.txt
+
+      - name: Type-check with the iOS SDK
+        run: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          COUNT=$(wc -l < swift-files.txt | tr -d ' ')
+          set +e
+          swiftc -typecheck -parse-as-library -swift-version 5 \
+            -sdk "$SDK" -target arm64-apple-ios17.0-simulator \
+            $(cat swift-files.txt) 2> compile.log
+          STATUS=$?
+          set -e
+
+          cat compile.log
+
+          # Red/yellow annotations on the run page
+          grep -E ': (error|warning): ' compile.log | sort -u \
+            | sed -E 's#^(.+):([0-9]+):([0-9]+): (error|warning): (.*)#::\4 file=\1,line=\2,col=\3::\5#' || true
+
+          ERRS=$(grep -E ': error: ' compile.log | sort -u | wc -l | tr -d ' ')
+          {
+            echo "## Swift compile result"
+            if [ "$STATUS" -eq 0 ]; then
+              echo "✅ **Compiles cleanly** ($COUNT files)"
+            else
+              echo "❌ **$ERRS error(s)** in $COUNT files. Copy the block below and send it back:"
+              echo ""
+              echo '```'
+              grep -E ': error: ' compile.log | sed 's#^ios-test/##' | sort -u | head -100
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit $STATUS
+
+      - name: Upload full compiler log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compile-log
+          path: compile.log
+          if-no-files-found: ignore
