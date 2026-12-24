@@ -2,7 +2,36 @@
 import json
 import os
 import re
+import threading
 import xml.etree.ElementTree as ET
+
+from modules.swift_check import check_swift_syntax
+
+
+def hex_to_swift_color(hex_str: str) -> str:
+    """#RRGGBB / #AARRGGBB / #RGB -> Color(red:green:blue:) (no custom extension needed)."""
+    h = hex_str.strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(ch * 2 for ch in h)
+    alpha = None
+    if len(h) == 8:
+        alpha, h = int(h[:2], 16) / 255, h[2:]
+    if len(h) != 6:
+        return ""
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    out = f"Color(red: {r:.3f}, green: {g:.3f}, blue: {b:.3f})"
+    if alpha is not None and alpha < 0.999:
+        out += f".opacity({alpha:.2f})"
+    return out
+
+
+def swift_escape(text: str) -> str:
+    """Make arbitrary text safe inside a Swift "..." literal."""
+    text = text.replace("\\n", "\n").replace("\\'", "'")
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "")
+
+
+_tls = threading.local()
 
 
 class StaticMapper:
@@ -69,12 +98,15 @@ class StaticMapper:
             return fallback
         text = raw_text.strip()
         if text.startswith("@string/"):
-            key = text.replace("@string/", "").replace("_", " ").strip()
-            return key.title()
+            key = text.split("/", 1)[1]
+            strings = getattr(_tls, "resources", {}).get("strings", {})
+            if key in strings:
+                return swift_escape(strings[key])
+            return swift_escape(key.replace("_", " ").strip().title())
         if text.startswith("@+id/") or text.startswith("@id/"):
             key = text.split("/", 1)[-1].replace("_", " ").strip()
-            return key.title()
-        return text
+            return swift_escape(key.title())
+        return swift_escape(text)
 
     def _clean_id(self, raw_id: str, fallback: str) -> str:
         if not raw_id:
@@ -84,9 +116,12 @@ class StaticMapper:
         parts = [p for p in parts if p]
         if not parts:
             return fallback
-        camel = parts[0].lower() + "".join(p.capitalize() for p in parts[1:])
+        first = parts[0][0].lower() + parts[0][1:]
+        camel = first + "".join(p[0].upper() + p[1:] for p in parts[1:])
         if camel[0].isdigit():
-            camel = f"field_{camel}"
+            camel = f"field{camel}"
+        if camel in ("class", "default", "func", "var", "let", "in", "is", "as", "self", "switch", "case", "for", "if", "else", "return", "init", "import"):
+            camel += "Field"
         return camel
 
     def _map_sf_symbol(self, drawable_ref: str) -> str:
@@ -110,12 +145,15 @@ class StaticMapper:
         if not raw_color:
             return ""
         c = raw_color.strip().lower()
+        if c.startswith("@color/"):
+            colors = getattr(_tls, "resources", {}).get("colors", {})
+            key = raw_color.strip().split("/", 1)[1]
+            if key in colors:
+                return hex_to_swift_color(colors[key])
         if c.startswith("#"):
-            hex_digits = c.lstrip("#")
-            if len(hex_digits) == 8:
-                hex_digits = hex_digits[2:]
-            if len(hex_digits) == 6:
-                return f'Color(hex: "#{hex_digits.upper()}")'
+            converted = hex_to_swift_color(c)
+            if converted:
+                return converted
         if "purple" in c or "primary" in c or "accent" in c:
             return "Color.purple"
         if "blue" in c:
@@ -155,7 +193,17 @@ class StaticMapper:
             return "#737373"
         return ""
 
-    def generate_swiftui_bundle(self, xml_content: str, view_name: str = "MigratedView") -> dict:
+    def generate_swiftui_bundle(self, xml_content: str, view_name: str = "MigratedView", resources: dict = None) -> dict:
+        """UC-24: XML -> SwiftUI, resolving @string/@color via `resources`, then syntax-checked."""
+        _tls.resources = resources or {"strings": {}, "colors": {}}
+        bundle = self._generate_swiftui_bundle(xml_content, view_name)
+        check = check_swift_syntax(bundle["swift_code"])
+        bundle["syntax_ok"] = False if "// XML Parse Error" in bundle["swift_code"] else check["ok"]
+        if check["ok"] is False:
+            bundle.setdefault("warnings", []).append("Generated SwiftUI has syntax issues: " + "; ".join(e["text"] for e in check["errors"][:3]))
+        return bundle
+
+    def _generate_swiftui_bundle(self, xml_content: str, view_name: str = "MigratedView") -> dict:
         """
         UC-24: Parses Android XML into SwiftUI View code + interactive UI tree metadata.
         """
@@ -409,6 +457,11 @@ class StaticMapper:
                     f'{indent}{field_ctor}("{placeholder}", text: ${state_var})',
                     f"{indent}    .textFieldStyle(.roundedBorder)",
                 ]
+                input_type = self._attr(elem, "inputType").lower()
+                if "emailaddress" in input_type:
+                    lines += [f"{indent}    .keyboardType(.emailAddress)", f"{indent}    .textInputAutocapitalization(.never)", f"{indent}    .autocorrectionDisabled()"]
+                elif "number" in input_type or "phone" in input_type:
+                    lines.append(f"{indent}    .keyboardType({'.phonePad' if 'phone' in input_type else '.numberPad'})")
                 return lines, {
                     "type": "TextField",
                     "id": state_var,
@@ -537,16 +590,27 @@ class StaticMapper:
             lines = [f'{indent}// Mapped custom Android component <{tag}> -> {swift_target}', f'{indent}Text("{tag}")']
             return lines, {"type": "Text", "text": f"<{tag}> Component", "variant": "caption"}
 
-        body_lines, root_tree = convert_node(root, depth=3)
+        wrap_scroll = root_tag not in ("ScrollView", "NestedScrollView")
+        root_depth = 3 + (1 if wrap_scroll else 0)   # NavigationStack(+1) [ScrollView(+1)] body
+        body_lines, root_tree = convert_node(root, depth=root_depth)
         if not root_tree:
             root_tree = {"type": "VStack", "children": []}
+        root_indent = len("    " * root_depth)
+        root_has_padding = any(l.startswith(" " * root_indent + ".padding(") and not l.startswith(" " * (root_indent + 1)) for l in body_lines)
+        if any(w in " ".join(body_lines) for w in ("BottomNavigationView", "TabView")):
+            warnings.append("Bottom navigation tab items are placeholders; map them from your menu resource.")
+        if root_tag == "ConstraintLayout" or "ConstraintLayout" in sanitized_xml:
+            warnings.append("ConstraintLayout constraints are not translated; children are stacked vertically.")
+        if re.search(r"RecyclerView|ListView|GridView", sanitized_xml):
+            warnings.append("List rows are placeholders; convert the item layout/adapter and bind real data.")
 
         swift_code = self._wrap_swiftui_struct(
             clean_view_name,
             body_lines,
             state_vars,
             has_navigation=True,
-            has_scroll=root_tag not in ("ScrollView", "NestedScrollView"),
+            has_scroll=wrap_scroll,
+            scroll_padding=not root_has_padding,
         )
 
         return {
@@ -564,7 +628,9 @@ class StaticMapper:
         state_vars: list,
         has_navigation: bool = True,
         has_scroll: bool = True,
+        scroll_padding: bool = True,
     ) -> str:
+        title = re.sub(r"([a-z])([A-Z])", r"\1 \2", re.sub(r"^(Activity|Fragment)|View$", "", view_name)).strip() or view_name
         lines = [
             f"// Generated by Ganger Android-to-iOS Migration System (UC-24)",
             f"import SwiftUI",
@@ -586,10 +652,11 @@ class StaticMapper:
         lines.extend(body_lines)
 
         if has_scroll:
-            lines.append("                .padding(16)")
+            if scroll_padding:
+                lines.append("                .padding(16)")
             lines.append("            }")
         if has_navigation:
-            lines.append(f'            .navigationTitle("{view_name}")')
+            lines.append(f'            .navigationTitle("{title}")')
             lines.append("            .navigationBarTitleDisplayMode(.inline)")
             lines.append("        }")
 

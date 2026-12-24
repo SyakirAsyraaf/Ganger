@@ -528,6 +528,8 @@ Generated automatically by **Ganger — Android-to-iOS Migration System**.
                     swift_name += ".swift"
                 add_file(f"{clean_app}/ViewModels/{swift_name}", "ViewModels", "swift", swift_code)
 
+            elif category == "Configuration" and swift_name.endswith(".swift") and swift_name != "Package.swift":
+                add_file(f"{clean_app}/Resources/{swift_name}", "Resources", "swift", swift_code)
             elif category == "Configuration":
                 add_file(f"{clean_app}/Resources/{swift_name}", "Resources", "plist", swift_code)
 

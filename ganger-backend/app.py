@@ -3,7 +3,13 @@ from flask_cors import CORS
 import click
 import io
 import os
+import re
 import zipfile
+from dotenv import load_dotenv
+from modules.android_resources import parse_android_resources as _parse_android_resources, strings_to_localizable as _strings_to_localizable, colors_to_swift as _colors_to_swift
+
+# Load .env BEFORE anything reads os.environ (this was never done before, so API keys were ignored)
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 from modules.analyzer import Analyzer
 from modules.static_mapper import StaticMapper
 from modules.ai_translator import AITranslator
@@ -20,8 +26,7 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})
 # Initialize Core Modules
 analyzer = Analyzer('config/rules.json')
 static_mapper = StaticMapper('config/rules.json')
-openrouter_key = os.environ.get("OPENROUTER_API_KEY", "")
-ai_translator = AITranslator(openrouter_key)
+ai_translator = AITranslator()  # reads ANTHROPIC_API_KEY / OPENROUTER_API_KEY from the environment
 generator = SwiftGenerator()
 verifier = CodeVerifier()
 reporter = MigrationReporter()
@@ -34,6 +39,25 @@ collaboration_manager = CollaborationManager()
 # SHARED TRANSLATION PIPELINE HELPER
 # =========================================================
 
+def _verification_for(result: dict) -> str:
+    """Honest status: only 'Verified' when the Swift parser accepted the file."""
+    if result.get('syntax_ok') is True:
+        return 'Verified'
+    if result.get('syntax_ok') is None:
+        return 'Unchecked'
+    return 'Warning'
+
+
+def _unique_name(name: str, used: set) -> str:
+    base, ext = os.path.splitext(name)
+    candidate, n = name, 2
+    while candidate.lower() in used:
+        candidate = f"{base}{n}{ext}"
+        n += 1
+    used.add(candidate.lower())
+    return candidate
+
+
 def _execute_translation_pipeline(
     view_name: str,
     scope: str,
@@ -45,6 +69,8 @@ def _execute_translation_pipeline(
     scope = (scope or 'all').lower()
     converted_files = []
     component_mappings = []
+    used_names = set()
+    resources = _parse_android_resources(files) if files else {'strings': {}, 'colors': {}}
 
     if files and isinstance(files, list) and len(files) > 0:
         component_mappings = analyzer.generate_component_mapping(files)
@@ -73,9 +99,9 @@ def _execute_translation_pipeline(
                 struct_name = ''.join(
                     x.capitalize() for x in clean_base.replace('_', ' ').split()
                 ) + "View"
-                swift_filename = f"{struct_name}.swift"
+                swift_filename = _unique_name(f"{struct_name}.swift", used_names)
 
-                ui_bundle = static_mapper.generate_swiftui_bundle(content, view_name=struct_name)
+                ui_bundle = static_mapper.generate_swiftui_bundle(content, view_name=struct_name, resources=resources)
                 swiftui_code = ui_bundle['swift_code']
 
                 converted_files.append({
@@ -92,14 +118,16 @@ def _execute_translation_pipeline(
                     'category': 'UI Layout',
                     'layer': 'frontend',
                     'status': 'Migrated',
-                    'verification': 'Verified' if '// XML Parse Error' not in swiftui_code else 'Warning',
+                    'verification': _verification_for(ui_bundle),
+                    'engine': 'rules',
                     'warnings': ui_bundle.get('warnings', []),
                 })
 
             # UC-22: Translate Backend and Data Layer to Swift
             elif layer == 'backend' and (file_type in ['kt', 'java', 'kotlin'] or file_name.endswith(('.kt', '.java'))):
-                swift_backend = ai_translator.translate_backend_layer(content, file_name)
-                swift_filename = file_name.replace('.kt', '.swift').replace('.java', '.swift')
+                tr = ai_translator.translate_backend_ex(content, file_name)
+                swift_backend = tr['code']
+                swift_filename = _unique_name(file_name.replace('.kt', '.swift').replace('.java', '.swift'), used_names)
 
                 converted_files.append({
                     'id': file_path,
@@ -113,14 +141,17 @@ def _execute_translation_pipeline(
                     'category': 'Backend & Data',
                     'layer': 'backend',
                     'status': 'Translated',
-                    'verification': 'Verified',
-                    'warnings': [],
+                    'verification': _verification_for(tr),
+                    'engine': tr['engine'],
+                    'model': tr.get('model'),
+                    'warnings': tr['warnings'],
                 })
 
             # UC-21: Translate Business Logic to Swift
             elif layer == 'logic' and (file_type in ['kt', 'java', 'kotlin'] or file_name.endswith(('.kt', '.java'))):
-                swift_logic = ai_translator.translate_logic(content, file_name)
-                swift_filename = file_name.replace('.kt', '.swift').replace('.java', '.swift')
+                tr = ai_translator.translate_logic_ex(content, file_name)
+                swift_logic = tr['code']
+                swift_filename = _unique_name(file_name.replace('.kt', '.swift').replace('.java', '.swift'), used_names)
 
                 converted_files.append({
                     'id': file_path,
@@ -134,12 +165,33 @@ def _execute_translation_pipeline(
                     'category': 'Business Logic',
                     'layer': 'logic',
                     'status': 'Translated',
-                    'verification': 'Verified',
-                    'warnings': [],
+                    'verification': _verification_for(tr),
+                    'engine': tr['engine'],
+                    'model': tr.get('model'),
+                    'warnings': tr['warnings'],
                 })
 
             elif scope == 'all':
-                if file_type == 'xml' or file_name.endswith('.xml'):
+                norm_path = file_path.replace('\\', '/')
+                if file_name == 'strings.xml' and '/values' in norm_path and resources['strings']:
+                    converted_files.append({
+                        'id': file_path, 'original_path': file_path, 'original_name': file_name,
+                        'original_type': 'String Resources', 'original_code': content,
+                        'swift_name': 'Localizable.strings', 'swift_type': 'iOS Localizable.strings',
+                        'swift_code': _strings_to_localizable(resources['strings']),
+                        'category': 'Configuration', 'layer': 'config', 'status': 'Converted',
+                        'verification': 'Verified', 'engine': 'rules', 'warnings': [],
+                    })
+                elif file_name == 'colors.xml' and '/values' in norm_path and resources['colors']:
+                    converted_files.append({
+                        'id': file_path, 'original_path': file_path, 'original_name': file_name,
+                        'original_type': 'Color Resources', 'original_code': content,
+                        'swift_name': 'ColorPalette.swift', 'swift_type': 'SwiftUI Color extension',
+                        'swift_code': _colors_to_swift(resources['colors']),
+                        'category': 'Configuration', 'layer': 'config', 'status': 'Converted',
+                        'verification': 'Verified', 'engine': 'rules', 'warnings': [],
+                    })
+                elif file_type == 'xml' or file_name.endswith('.xml'):
                     converted_files.append({
                         'id': file_path,
                         'original_path': file_path,

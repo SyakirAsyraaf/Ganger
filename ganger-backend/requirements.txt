@@ -1,9 +1,11 @@
 flask
 flask-cors
+click
 python-dotenv
 requests
 lxml
 jinja2
 pandas
 plotly
-tree-sitter
+tree-sitter>=0.23
+tree-sitter-swift
