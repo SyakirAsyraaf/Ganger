@@ -1,0 +1,12 @@
+diff --git a/src/index.css b/src/index.css
+index e4a5142..de24b49 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -383,3 +383,7 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
+ 
+ /* ---- Dot grid behind the pages; cards stay solid so text stays readable ---- */
+ .app-layout { background-color: #F8F9FB; background-image: radial-gradient(rgba(16, 24, 40, 0.16) 1px, transparent 1.5px); background-size: 20px 20px; }
++
++/* ---- Use the whole screen: same side gutter for header, titles and content ---- */
++.masthead-row, .masthead-nav, .page-wrap { max-width: none; margin: 0; }
++.masthead-row, .masthead-nav, .topbar, .stepper, .page-wrap { padding-left: clamp(16px, 2.5vw, 48px); padding-right: clamp(16px, 2.5vw, 48px); }
