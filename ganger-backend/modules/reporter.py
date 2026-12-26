@@ -11,13 +11,13 @@ from datetime import datetime
 class MigrationReporter:
     """
     Handles Module 7: Reporting and Dashboard
-    - UC-39 View Conversion Dashboard
-    - UC-40 View Migration Report
-    - UC-41 Filter Migration Report
-    - UC-42 Export Migration Report (CSV, JSON, Printable HTML)
-    - UC-43 View Migration History
-    - UC-44 View Evaluation Score
-    - UC-45 View Migration Summary
+ View Conversion Dashboard
+ View Migration Report
+ Filter Migration Report
+ Export Migration Report (CSV, JSON, Printable HTML)
+ View Migration History
+ View Evaluation Score
+ View Migration Summary
     """
 
     def __init__(self, db_path=None):

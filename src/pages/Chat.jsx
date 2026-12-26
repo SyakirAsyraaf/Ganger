@@ -121,7 +121,7 @@ export default function Chat() {
               Refresh History
             </button>
             <button className="btn-sm btn-sm-primary" onClick={() => nav('/team')}>
-              View Members &amp; Progress (UC-49 / UC-50)
+              View Members &amp; Progress
             </button>
           </div>
         }
@@ -176,8 +176,8 @@ export default function Chat() {
                         padding: '12px 14px',
                         cursor: 'pointer',
                         borderBottom: '1px solid #EDEDED',
-                        background: isActive ? '#F5F3FF' : '#FFFFFF',
-                        borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
+                        background: isActive ? '#F2F4F7' : '#FFFFFF',
+                        borderLeft: isActive ? '3px solid #101828' : '3px solid transparent',
                       }}
                     >
                       <div style={{ fontSize: 13, fontWeight: 600, color: '#171717' }}>
@@ -197,7 +197,7 @@ export default function Chat() {
           <Panel
             title={
               selectedGroup
-                ? `# ${selectedGroup.name} · Group Chat History (UC-52)`
+                ? `# ${selectedGroup.name} · Group Chat History`
                 : 'Group Chat History'
             }
             actions={
@@ -267,8 +267,8 @@ export default function Chat() {
                           style={{
                             alignSelf: isMine ? 'flex-end' : 'flex-start',
                             maxWidth: '78%',
-                            background: isMine ? '#EDE9FE' : '#FFFFFF',
-                            border: isMine ? '1px solid #DDD6FE' : '1px solid #E5E7EB',
+                            background: isMine ? '#EAECF0' : '#FFFFFF',
+                            border: isMine ? '1px solid #D0D5DD' : '1px solid #E5E7EB',
                             borderRadius: 10,
                             padding: '9px 12px',
                           }}
@@ -321,7 +321,7 @@ export default function Chat() {
                                 padding: '2px 7px',
                                 borderRadius: 5,
                                 background: '#F3F4F6',
-                                color: '#4C1D95',
+                                color: '#101828',
                                 border: '1px solid #E5E7EB',
                               }}
                             >
@@ -349,7 +349,7 @@ export default function Chat() {
                       type="text"
                       className="form-input"
                       style={{ fontSize: 12.5, padding: '8px 11px' }}
-                      placeholder={`Message #${selectedGroup.name} (UC-51)...`}
+                      placeholder={`Message #${selectedGroup.name}...`}
                       value={messageText}
                       onChange={(e) => setMessageText(e.target.value)}
                       disabled={sending}

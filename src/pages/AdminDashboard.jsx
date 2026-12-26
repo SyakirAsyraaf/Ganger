@@ -61,7 +61,7 @@ export default function AdminDashboard() {
               onClick={() => exportMigrationReport({ format: 'html' })}
             >
               {I.DownloadIcon && <I.DownloadIcon />}
-              Export Executive Report (UC-42)
+              Export Executive Report
             </button>
             <button className="btn-sm btn-sm-secondary" onClick={() => nav('/admin/users')}>
               Manage Users
@@ -91,14 +91,7 @@ export default function AdminDashboard() {
         )}
 
         {/* UC-39: Platform-Wide Admin KPI Cards */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
+        <div className="ledger">
           <Panel>
             <div style={{ fontSize: 11, color: '#737373', fontWeight: 600 }}>ACTIVE PLATFORM USERS</div>
             <div style={{ fontSize: 26, fontWeight: 700, color: '#0A0A0A', marginTop: 4 }}>
@@ -120,13 +113,13 @@ export default function AdminDashboard() {
           </Panel>
 
           <Panel>
-            <div style={{ fontSize: 11, color: '#6D28D9', fontWeight: 600 }}>
-              SYSTEM EVALUATION SCORE (UC-44)
+            <div style={{ fontSize: 11, color: '#1D2939', fontWeight: 600 }}>
+              SYSTEM EVALUATION SCORE
             </div>
-            <div style={{ fontSize: 26, fontWeight: 700, color: '#4C1D95', marginTop: 4 }}>
+            <div style={{ fontSize: 26, fontWeight: 700, color: '#101828', marginTop: 4 }}>
               {loading ? '—' : `${kpis.average_evaluation_score ?? 0}%`}
             </div>
-            <div style={{ fontSize: 11.5, color: '#6D28D9', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: '#1D2939', marginTop: 4 }}>
               Cross-project translation quality
             </div>
           </Panel>
@@ -145,7 +138,7 @@ export default function AdminDashboard() {
         {/* Middle Split: UC-45 Platform Migration Summary + UC-44 Quality & Evaluation Metrics */}
         <div className="split-2">
           <Panel
-            title="Platform Migration Summary (UC-45)"
+            title="Platform Migration Summary"
             actions={<StatusPill type="info">{kpis.total_files_converted ?? 0} files converted</StatusPill>}
             noPad
           >
@@ -177,14 +170,14 @@ export default function AdminDashboard() {
           </Panel>
 
           <Panel
-            title="Evaluation Score Benchmarks (UC-44)"
+            title="Evaluation Score Benchmarks"
             actions={<StatusPill type="success">Avg {evalScores.overall_average ?? 0}%</StatusPill>}
             noPad
           >
             <div className="meta-list">
               <div className="meta-item">
                 <span className="mi-lbl">Weighted Overall Evaluation Score</span>
-                <span className="mi-val" style={{ color: '#6D28D9' }}>
+                <span className="mi-val" style={{ color: '#1D2939' }}>
                   {evalScores.overall_average ?? 0}%
                 </span>
               </div>
@@ -213,7 +206,7 @@ export default function AdminDashboard() {
         {/* Bottom Table: UC-43 System-wide Migration History */}
         <div style={{ marginTop: 22 }}>
           <Panel
-            title="System-Wide Migration History & Audit Trail (UC-43)"
+            title="System-Wide Migration History & Audit Trail"
             actions={
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn-sm btn-sm-secondary" onClick={() => nav('/admin/groups')}>

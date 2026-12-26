@@ -35,13 +35,13 @@ def _strip_comments_and_strings(content: str) -> str:
 class CodeVerifier:
     """
     Handles Module 6: Code Verification and Validation
-    - UC-32 Run Static Code Analysis
-    - UC-33 Run Syntax Validation
-    - UC-34 View Verification Report and Score
-    - UC-35 View Conversion Errors and Warnings
-    - UC-36 Verifier Reviews and Submits Result
-    - UC-37 Upload Verification Proof
-    - UC-38 View Verification Status
+ Run Static Code Analysis
+ Run Syntax Validation
+ View Verification Report and Score
+ View Conversion Errors and Warnings
+ Verifier Reviews and Submits Result
+ Upload Verification Proof
+ View Verification Status
     """
 
     ALLOWED_PROOF_EXTENSIONS = {

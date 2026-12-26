@@ -1,0 +1,46 @@
+diff --git a/src/index.css b/src/index.css
+index e9db1cd..2dd0779 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -354,7 +354,6 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
+ .data-table tbody tr:hover { background: #F9FAFB; }
+ .ledger { border-left-width: 1px; border-left-color: #E4E7EC; }
+ /* single-column forms, like Vercel "New project" and GitHub settings */
+-.page-narrow { max-width: 880px; }
+ .login-left { background: #101828; }
+ .login-left .login-brand, .login-left h1, .login-left .login-feature { color: #fff; }
+ .login-left p, .login-left .login-footer-txt { color: #98A2B3; }
+@@ -375,7 +374,6 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
+ 
+ /* ---- One tidy layout: every section is the same box as the Projects list ---- */
+ .page-wrap { max-width: 1280px; }
+-.page-narrow { max-width: 920px; }
+ .panel { border-color: #E4E7EC; border-radius: 8px; }
+ .panel-head { min-height: 46px; }
+ .panel-head h3, .section-title, .repo-count { font-size: 13.5px; font-weight: 600; letter-spacing: -0.1px; }
+diff --git a/src/pages/Import.jsx b/src/pages/Import.jsx
+index 40e750a..deda3a0 100644
+--- a/src/pages/Import.jsx
++++ b/src/pages/Import.jsx
+@@ -303,7 +303,7 @@ export default function Import() {
+       />
+       <Stepper steps={['Import', 'Analyze', 'Translate', 'Verify']} current={0} />
+ 
+-      <div className="page-wrap page-narrow">
++      <div className="page-wrap">
+         {/* Source Selector: UC-09 GitHub Link vs UC-08 Upload Project */}
+         <div className="section-block">
+           <Panel
+diff --git a/src/pages/Profile.jsx b/src/pages/Profile.jsx
+index 7649966..8372f0a 100644
+--- a/src/pages/Profile.jsx
++++ b/src/pages/Profile.jsx
+@@ -82,7 +82,7 @@ export default function Profile() {
+     <>
+       <Topbar title="Profile & Account Settings" />
+ 
+-      <div className="page-wrap page-narrow">
++      <div className="page-wrap">
+         <div className="split-2">
+           {/* UC-07: Edit User Profile */}
+           <Panel

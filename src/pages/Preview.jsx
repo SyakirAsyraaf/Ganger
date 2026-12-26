@@ -533,7 +533,7 @@ export default function Preview() {
             padding: '9px 12px',
             borderRadius: 9,
             border: 'none',
-            background: node.bgColor || '#7C3AED',
+            background: node.bgColor || '#101828',
             color: '#FFFFFF',
             fontSize: 12,
             fontWeight: 600,
@@ -569,7 +569,7 @@ export default function Preview() {
               width: 36,
               height: 20,
               borderRadius: 999,
-              background: isOn ? '#7C3AED' : darkMode ? '#4B5563' : '#D1D5DB',
+              background: isOn ? '#101828' : darkMode ? '#4B5563' : '#D1D5DB',
               padding: 2,
               transition: 'all 0.15s',
               display: 'flex',
@@ -602,7 +602,7 @@ export default function Preview() {
           onChange={(e) =>
             setSimSliders((prev) => ({ ...prev, [node.id]: Number(e.target.value) }))
           }
-          style={{ width: '100%', accentColor: '#7C3AED' }}
+          style={{ width: '100%', accentColor: '#101828' }}
         />
       )
     }
@@ -616,7 +616,7 @@ export default function Preview() {
             alignItems: 'center',
             gap: 8,
             fontSize: 11,
-            color: '#7C3AED',
+            color: '#101828',
             padding: '4px 0',
           }}
         >
@@ -625,7 +625,7 @@ export default function Preview() {
               width: 14,
               height: 14,
               borderRadius: '50%',
-              border: '2px solid #7C3AED',
+              border: '2px solid #101828',
               borderTopColor: 'transparent',
               display: 'inline-block',
             }}
@@ -645,8 +645,8 @@ export default function Preview() {
             gap: 8,
             padding: '8px 10px',
             borderRadius: 10,
-            background: darkMode ? '#1F2937' : '#F5F3FF',
-            color: '#7C3AED',
+            background: darkMode ? '#1F2937' : '#F2F4F7',
+            color: '#101828',
             fontSize: 11,
             fontWeight: 600,
           }}
@@ -778,7 +778,7 @@ export default function Preview() {
                 onClick={() => selectByTab('ui', files)}
               >
                 <I.DeviceIcon style={{ width: 13, height: 13 }} />
-                UI ➔ SwiftUI (UC-24)
+                UI ➔ SwiftUI
               </div>
               <div
                 className={`tab-item ${activeTab === 'logic' ? 'active' : ''}`}
@@ -889,7 +889,7 @@ export default function Preview() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span className="tree-tag tag-swift">SWIFTUI</span>
                 <span style={{ fontSize: 13, fontWeight: 600, color: '#0A0A0A' }}>
-                  {rightTitle} (UC-25)
+                  {rightTitle}
                 </span>
               </div>
             }
@@ -927,7 +927,7 @@ export default function Preview() {
                   onClick={handleDownloadSingleSwift}
                   disabled={!activeFile?.swift_code}
                 >
-                  Download .swift (UC-27)
+                  Download .swift
                 </button>
               </div>
             }
@@ -1011,7 +1011,7 @@ export default function Preview() {
 
           {/* RIGHT PANEL: UC-26 Preview Generated Interface (Interactive iOS Device Simulator) */}
           <Panel
-            title="Generated iOS Interface Preview (UC-26)"
+            title="Generated iOS Interface Preview"
             actions={
               <div style={{ display: 'flex', gap: 6 }}>
                 <button
@@ -1098,7 +1098,7 @@ export default function Preview() {
                           className="ios-card"
                           style={{
                             margin: 0,
-                            background: darkMode ? '#1F2937' : '#F5F3FF',
+                            background: darkMode ? '#1F2937' : '#F2F4F7',
                           }}
                         >
                           <div
@@ -1125,7 +1125,7 @@ export default function Preview() {
                           margin: '0 14px 8px',
                           padding: '6px 10px',
                           borderRadius: 8,
-                          background: '#7C3AED',
+                          background: '#101828',
                           color: '#FFFFFF',
                           fontSize: 10.5,
                           fontWeight: 600,
@@ -1174,7 +1174,7 @@ export default function Preview() {
         {/* UC-23: Component Mapping Result Table */}
         <div style={{ marginTop: 24 }}>
           <Panel
-            title={`Component Mapping Result (UC-23) · ${fileSpecificMappings.length > 0 ? activeFile?.original_name : 'All Project Components'
+            title={`Component Mapping Result · ${fileSpecificMappings.length > 0 ? activeFile?.original_name : 'All Project Components'
               }`}
             actions={
               <StatusPill type="success">

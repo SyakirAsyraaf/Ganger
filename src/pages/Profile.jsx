@@ -6,7 +6,7 @@ import StatusPill from '../components/StatusPill'
 import { useAuth } from '../context/AuthContext'
 import { updateUserProfile, changeOwnPassword } from '../services/authService'
 
-const AVATAR_COLORS = ['#7C3AED', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#EF4444']
+const AVATAR_COLORS = ['#101828', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#EF4444']
 
 export default function Profile() {
   const { user, updateUser } = useAuth()
@@ -14,7 +14,7 @@ export default function Profile() {
   // UC-07: Profile form state
   const [name, setName] = useState(user?.name || '')
   const [email, setEmail] = useState(user?.email || '')
-  const [avatarColor, setAvatarColor] = useState(user?.avatarColor || '#7C3AED')
+  const [avatarColor, setAvatarColor] = useState(user?.avatarColor || '#101828')
   const [bio, setBio] = useState(user?.bio || '')
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMsg, setProfileMsg] = useState({ type: '', text: '' })

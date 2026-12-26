@@ -13,12 +13,12 @@ from modules.github_fetcher import GitHubFetcher
 class ProjectManager:
     """
     Handles Module 2 (Project Import and Source Management):
-    UC-08 Upload Android Project (.zip / folder files)
-    UC-09 Submit GitHub Repository Link
-    UC-10 Browse and Select Files
-    UC-11 View Imported Project Details
-    UC-12 Delete Imported Project
-    UC-13 Analyze Android Project Structure
+ Upload Android Project (.zip / folder files)
+ Submit GitHub Repository Link
+ Browse and Select Files
+ View Imported Project Details
+ Delete Imported Project
+ Analyze Android Project Structure
     """
 
     ALLOWED_EXTS = {

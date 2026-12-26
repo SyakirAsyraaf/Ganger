@@ -298,7 +298,7 @@ export default function Verification() {
               disabled={running || !canRunVerification}
             >
               <I.RefreshIcon />
-              {running ? 'Verifying Swift Code...' : 'Re-run Verification (UC-32/33)'}
+              {running ? 'Verifying Swift Code...' : 'Re-run Verification'}
             </button>
           </div>
         }
@@ -316,7 +316,7 @@ export default function Verification() {
                 : !canRunVerification
                   ? 'No generated iOS project available yet. Complete translation and iOS project generation first.'
                   : running
-                    ? 'Running Swift syntax validation (UC-33) and static code analysis (UC-32)...'
+                    ? 'Running Swift syntax validation and static code analysis...'
                     : bannerMsg ||
                     (report
                       ? `Checked ${report.files_checked} generated files — ${report.error_count} errors, ${report.warning_count} warnings.`
@@ -355,7 +355,7 @@ export default function Verification() {
         <div className="split-2">
           {/* LEFT PANEL: UC-32, UC-33 & UC-34 Verification Score & Report */}
           <Panel
-            title="Verification Report & Quality Score (UC-32 / UC-33 / UC-34)"
+            title="Verification Report & Quality Score"
             actions={
               report && (
                 <StatusPill type={statusPillType(report.automated_status)}>
@@ -371,17 +371,17 @@ export default function Verification() {
                   style={{
                     padding: 14,
                     borderRadius: 10,
-                    background: '#F5F3FF',
-                    border: '1px solid #DDD6FE',
+                    background: '#F2F4F7',
+                    border: '1px solid #D0D5DD',
                   }}
                 >
-                  <div style={{ fontSize: 11, color: '#6D28D9', fontWeight: 600 }}>
+                  <div style={{ fontSize: 11, color: '#1D2939', fontWeight: 600 }}>
                     OVERALL VERIFICATION SCORE
                   </div>
-                  <div style={{ fontSize: 28, fontWeight: 700, color: '#4C1D95', marginTop: 2 }}>
+                  <div style={{ fontSize: 28, fontWeight: 700, color: '#101828', marginTop: 2 }}>
                     {report?.overall_score ?? 0}%
                   </div>
-                  <div style={{ fontSize: 11, color: '#6D28D9', marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: '#1D2939', marginTop: 2 }}>
                     Weighted Syntax + Static Health
                   </div>
                 </div>
@@ -398,7 +398,7 @@ export default function Verification() {
                       fontSize: 12,
                     }}
                   >
-                    <span>Syntax Validation (UC-33)</span>
+                    <span>Syntax Validation</span>
                     <strong style={{ color: '#0A0A0A' }}>{report?.syntax_score ?? 0}%</strong>
                   </div>
                   <div
@@ -412,7 +412,7 @@ export default function Verification() {
                       fontSize: 12,
                     }}
                   >
-                    <span>Static Code Analysis (UC-32)</span>
+                    <span>Static Code Analysis</span>
                     <strong style={{ color: '#0A0A0A' }}>{report?.static_score ?? 0}%</strong>
                   </div>
                 </div>
@@ -459,7 +459,7 @@ export default function Verification() {
 
           {/* RIGHT PANEL: UC-36 Verifier Review, UC-37 Proof Upload & UC-38 Status */}
           <Panel
-            title="Verifier Sign-Off & Proof Artifacts (UC-36 / UC-37 / UC-38)"
+            title="Verifier Sign-Off & Proof Artifacts"
             actions={<StatusPill type="info">Role: {userRole}</StatusPill>}
           >
             {/* Current Verification Status Summary (UC-38) */}
@@ -507,7 +507,7 @@ export default function Verification() {
                 {/* UC-36: Verifier Review Submission Form */}
                 <form onSubmit={handleSubmitReview} style={{ marginBottom: 16 }}>
                   <div className="form-group" style={{ marginBottom: 10 }}>
-                    <label>Verifier Decision (UC-36)</label>
+                    <label>Verifier Decision</label>
                     <select
                       className="form-input"
                       value={decision}
@@ -539,7 +539,7 @@ export default function Verification() {
                     className="btn-sm btn-sm-primary"
                     disabled={!report?.id || submittingReview}
                   >
-                    {submittingReview ? 'Submitting Result...' : 'Submit Verification Result (UC-36)'}
+                    {submittingReview ? 'Submitting Result...' : 'Submit Verification Result'}
                   </button>
                 </form>
 
@@ -552,7 +552,7 @@ export default function Verification() {
                   }}
                 >
                   <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8, color: '#0A0A0A' }}>
-                    Upload Verification Proof (UC-37)
+                    Upload Verification Proof
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                     <input
@@ -597,8 +597,8 @@ export default function Verification() {
                   marginBottom: 12,
                 }}
               >
-                Logged in as <strong>{userRole}</strong>. Sign-off decisions (UC-36) and proof uploads
-                (UC-37) are restricted to users with the <strong>Verifier</strong> or{' '}
+                Logged in as <strong>{userRole}</strong>. Sign-off decisions and proof uploads
+ are restricted to users with the <strong>Verifier</strong> or{' '}
                 <strong>Admin</strong> role.
               </div>
             )}
@@ -651,7 +651,7 @@ export default function Verification() {
         {/* Bottom Panel: UC-35 View Conversion Errors and Warnings */}
         <div style={{ marginTop: 22 }}>
           <Panel
-            title={`Conversion Errors & Warnings (UC-35) · ${filteredIssues.length} items`}
+            title={`Conversion Errors & Warnings · ${filteredIssues.length} items`}
             actions={
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <select
@@ -660,8 +660,8 @@ export default function Verification() {
                   onChange={(e) => setCategoryFilter(e.target.value)}
                 >
                   <option value="ALL">All Checks ({allIssues.length})</option>
-                  <option value="Syntax">Syntax Validation (UC-33)</option>
-                  <option value="Static Analysis">Static Analysis (UC-32)</option>
+                  <option value="Syntax">Syntax Validation</option>
+                  <option value="Static Analysis">Static Analysis</option>
                 </select>
                 <select
                   className="filter-select"

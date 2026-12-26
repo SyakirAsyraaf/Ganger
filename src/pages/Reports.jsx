@@ -121,7 +121,7 @@ export default function Reports() {
               disabled={exporting}
             >
               {I.DownloadIcon && <I.DownloadIcon />}
-              Export CSV (UC-42)
+              Export CSV
             </button>
             <button
               className="btn-sm btn-sm-secondary"
@@ -159,17 +159,10 @@ export default function Reports() {
         )}
 
         {/* UC-44 & UC-45: Filtered Migration Summary & Evaluation Score Strip */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
+        <div className="ledger">
           <Panel>
             <div style={{ fontSize: 11, color: '#737373', fontWeight: 600 }}>
-              MIGRATION SUMMARY (UC-45)
+              MIGRATION SUMMARY
             </div>
             <div style={{ fontSize: 24, fontWeight: 700, color: '#0A0A0A', marginTop: 4 }}>
               {summary.total_migrations ?? 0} Runs
@@ -181,13 +174,13 @@ export default function Reports() {
           </Panel>
 
           <Panel>
-            <div style={{ fontSize: 11, color: '#6D28D9', fontWeight: 600 }}>
-              EVALUATION SCORE (UC-44)
+            <div style={{ fontSize: 11, color: '#1D2939', fontWeight: 600 }}>
+              EVALUATION SCORE
             </div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: '#4C1D95', marginTop: 4 }}>
+            <div style={{ fontSize: 24, fontWeight: 700, color: '#101828', marginTop: 4 }}>
               {evalScores.overall_average ?? 0}%
             </div>
-            <div style={{ fontSize: 11.5, color: '#6D28D9', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: '#1D2939', marginTop: 4 }}>
               Syntax {evalScores.syntax_average ?? 0}% · Static {evalScores.static_average ?? 0}%
             </div>
           </Panel>
@@ -215,7 +208,7 @@ export default function Reports() {
         </div>
 
         {/* UC-41: Filter Migration Report Bar */}
-        <Panel title="Filter Migration Reports (UC-41)" style={{ marginBottom: 20 }}>
+        <Panel title="Filter Migration Reports" style={{ marginBottom: 20 }}>
           <form
             onSubmit={handleApplyFilters}
             style={{
@@ -385,7 +378,7 @@ export default function Reports() {
                           onClick={() => setSelectedReport(r)}
                           style={{
                             cursor: 'pointer',
-                            background: isSelected ? '#F5F3FF' : undefined,
+                            background: isSelected ? '#F2F4F7' : undefined,
                           }}
                         >
                           <td>#{r.id}</td>
@@ -393,7 +386,7 @@ export default function Reports() {
                           <td style={{ textTransform: 'uppercase', fontSize: 11 }}>{r.scope}</td>
                           <td>{r.total_files}</td>
                           <td>
-                            <strong style={{ color: '#4C1D95' }}>{r.evaluation_score}%</strong>
+                            <strong style={{ color: '#101828' }}>{r.evaluation_score}%</strong>
                           </td>
                           <td>
                             <StatusPill
@@ -452,8 +445,8 @@ export default function Reports() {
               ) : (
                 <div className="meta-list">
                   <div className="meta-item">
-                    <span className="mi-lbl">Overall Evaluation Score (UC-44)</span>
-                    <span className="mi-val" style={{ color: '#4C1D95', fontSize: 15 }}>
+                    <span className="mi-lbl">Overall Evaluation Score</span>
+                    <span className="mi-val" style={{ color: '#101828', fontSize: 15 }}>
                       {selectedReport.evaluation_score}%
                     </span>
                   </div>
@@ -471,7 +464,7 @@ export default function Reports() {
                     </span>
                   </div>
                   <div className="meta-item">
-                    <span className="mi-lbl">Layer Summary (UC-45)</span>
+                    <span className="mi-lbl">Layer Summary</span>
                     <span className="mi-val">
                       {selectedReport.xml_count} UI · {selectedReport.kotlin_count} Logic ·{' '}
                       {selectedReport.backend_count} Backend/Data ({selectedReport.total_files} total)

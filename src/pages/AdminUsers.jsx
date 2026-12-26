@@ -12,7 +12,7 @@ import {
   adminResetUserPassword,
 } from '../services/authService'
 
-const AVATAR_COLORS = ['#7C3AED', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#6366F1']
+const AVATAR_COLORS = ['#101828', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#6366F1']
 
 function getInitials(name = '') {
   return (
@@ -47,7 +47,7 @@ export default function AdminUsers() {
     email: '',
     password: '',
     role: 'user',
-    avatarColor: '#7C3AED',
+    avatarColor: '#101828',
   })
   const [submittingCreate, setSubmittingCreate] = useState(false)
 
@@ -92,7 +92,7 @@ export default function AdminUsers() {
         email: '',
         password: '',
         role: 'user',
-        avatarColor: '#7C3AED',
+        avatarColor: '#101828',
       })
       showToast('success', `Account created for ${created.name} (${created.email}).`)
     } catch (err) {
@@ -260,7 +260,7 @@ export default function AdminUsers() {
                         <div
                           className="user-avatar"
                           style={{
-                            background: u.avatarColor || u.avatar_color || '#7C3AED',
+                            background: u.avatarColor || u.avatar_color || '#101828',
                             width: 28,
                             height: 28,
                           }}
@@ -465,7 +465,7 @@ export default function AdminUsers() {
                 <div
                   className="user-avatar"
                   style={{
-                    background: selectedUser.avatarColor || selectedUser.avatar_color || '#7C3AED',
+                    background: selectedUser.avatarColor || selectedUser.avatar_color || '#101828',
                     width: 34,
                     height: 34,
                   }}

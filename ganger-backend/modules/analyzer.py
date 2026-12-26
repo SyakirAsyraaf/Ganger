@@ -7,12 +7,12 @@ import xml.etree.ElementTree as ET
 
 class Analyzer:
     """
-    Handles Module 2 (UC-13) and Module 3 Code Analysis:
-    - UC-14 Analyze Source Code
-    - UC-15 Detect Android Components
-    - UC-16 Detect Unsupported APIs
-    - UC-17 Detect Platform-Specific Features
-    - UC-18 Generate Component Mapping
+    Handles Module 2 and Module 3 Code Analysis:
+ Analyze Source Code
+ Detect Android Components
+ Detect Unsupported APIs
+ Detect Platform-Specific Features
+ Generate Component Mapping
     """
 
     LAYOUT_TAGS = (
@@ -266,9 +266,9 @@ class Analyzer:
     def classify_translation_layer(self, filepath: str, content: str = "") -> str:
         """
         Maps a source file into one of Module 3's translation layers:
-        - 'frontend' (UC-20: XML UI layouts -> SwiftUI)
-        - 'backend'  (UC-22: Data layer, Retrofit APIs, Room DB, SharedPreferences, DTOs -> Swift)
-        - 'logic'    (UC-21: ViewModels, Activities, Fragments, domain logic -> Swift)
+        - 'frontend' ( XML UI layouts -> SwiftUI)
+        - 'backend'  ( Data layer, Retrofit APIs, Room DB, SharedPreferences, DTOs -> Swift)
+        - 'logic'    ( ViewModels, Activities, Fragments, domain logic -> Swift)
         - 'config'   (Build/Manifest/Resource configs)
         """
         base_cat = self.classify_file(filepath, content)
@@ -296,7 +296,7 @@ class Analyzer:
         return "config"
 
     def analyze_structure(self, files: list) -> dict:
-        """UC-13: Analyze Android Project Structure."""
+        """ Analyze Android Project Structure."""
         ui_layouts = []
         xml_resources = []
         logic_files = []
@@ -407,9 +407,9 @@ class Analyzer:
 
     def analyze_source_code(self, files: list) -> dict:
         """
-        Runs UC-14 (Analyze Source Code), UC-15 (Detect Android Components),
-        UC-16 (Detect Unsupported APIs), UC-17 (Detect Platform-Specific Features),
-        and UC-18 (Generate Component Mapping).
+        Runs (Analyze Source Code), (Detect Android Components),
+ (Detect Unsupported APIs), (Detect Platform-Specific Features),
+        and (Generate Component Mapping).
         """
         structure = self.analyze_structure(files)
         detected_components = self.detect_android_components(files)
@@ -476,7 +476,7 @@ class Analyzer:
         }
 
     def detect_android_components(self, files: list) -> list:
-        """UC-15: Detect Android UI widgets and architectural components."""
+        """ Detect Android UI widgets and architectural components."""
         component_map = {}
 
         def record(name, category, layer, filepath):
@@ -540,7 +540,7 @@ class Analyzer:
         return results
 
     def detect_unsupported_apis(self, files: list) -> list:
-        """UC-16: Detect Android APIs without direct 1:1 iOS equivalents."""
+        """ Detect Android APIs without direct 1:1 iOS equivalents."""
         findings = []
         seen = set()
 
@@ -572,7 +572,7 @@ class Analyzer:
         return findings
 
     def detect_platform_features(self, files: list) -> list:
-        """UC-17: Detect Android platform-specific features, permissions, and system services."""
+        """ Detect Android platform-specific features, permissions, and system services."""
         feature_map = {}
 
         for f in files or []:
@@ -597,7 +597,7 @@ class Analyzer:
 
     def generate_component_mapping(self, files: list) -> list:
         """
-        UC-18: Generate structured component mapping across UI, Business Logic,
+ Generate structured component mapping across UI, Business Logic,
         and Backend/Data layers.
         """
         mappings = []

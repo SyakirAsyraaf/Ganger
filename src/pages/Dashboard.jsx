@@ -94,14 +94,7 @@ export default function Dashboard() {
         )}
 
         {/* UC-39: Top KPI Summary Strip */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
+        <div className="ledger">
           <Panel>
             <div style={{ fontSize: 11, color: '#737373', fontWeight: 600 }}>IMPORTED PROJECTS</div>
             <div style={{ fontSize: 26, fontWeight: 700, color: '#0A0A0A', marginTop: 4 }}>
@@ -123,13 +116,13 @@ export default function Dashboard() {
           </Panel>
 
           <Panel>
-            <div style={{ fontSize: 11, color: '#6D28D9', fontWeight: 600 }}>
-              AVG EVALUATION SCORE (UC-44)
+            <div style={{ fontSize: 11, color: '#1D2939', fontWeight: 600 }}>
+              AVG EVALUATION SCORE
             </div>
-            <div style={{ fontSize: 26, fontWeight: 700, color: '#4C1D95', marginTop: 4 }}>
+            <div style={{ fontSize: 26, fontWeight: 700, color: '#101828', marginTop: 4 }}>
               {loading ? '—' : `${kpis.average_evaluation_score ?? 0}%`}
             </div>
-            <div style={{ fontSize: 11.5, color: '#6D28D9', marginTop: 4 }}>
+            <div style={{ fontSize: 11.5, color: '#1D2939', marginTop: 4 }}>
               Syntax + Static + Mapping accuracy
             </div>
           </Panel>
@@ -149,7 +142,7 @@ export default function Dashboard() {
         <div className="split-2">
           {/* Left: UC-44 Evaluation Score Breakdown */}
           <Panel
-            title="Migration Evaluation Score Breakdown (UC-44)"
+            title="Migration Evaluation Score Breakdown"
             actions={
               <StatusPill type="success">
                 Overall: {evalScores.overall_average ?? 0}%
@@ -160,7 +153,7 @@ export default function Dashboard() {
               {
                 label: 'Swift Syntax Validation Score',
                 val: evalScores.syntax_average ?? 0,
-                color: '#7C3AED',
+                color: '#101828',
               },
               {
                 label: 'Static Code Analysis Score',
@@ -232,7 +225,7 @@ export default function Dashboard() {
 
           {/* Right: UC-45 View Migration Summary */}
           <Panel
-            title="Migration Summary by Layer (UC-45)"
+            title="Migration Summary by Layer"
             actions={
               <button
                 className="btn-sm btn-sm-secondary"
@@ -284,10 +277,10 @@ export default function Dashboard() {
         {/* Bottom Panel: UC-43 View Migration History */}
         <div style={{ marginTop: 22 }}>
           <Panel
-            title="Recent Migration History (UC-43)"
+            title="Recent Migration History"
             actions={
               <button className="btn-sm btn-sm-secondary" onClick={() => nav('/reports')}>
-                View All Reports &amp; Filter (UC-40 / UC-41)
+                View All Reports &amp; Filter
               </button>
             }
             noPad

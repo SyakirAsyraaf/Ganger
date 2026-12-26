@@ -1376,7 +1376,7 @@ def export_migration_report_route():
 
 @app.route("/api/groups", methods=["GET", "POST", "OPTIONS"])
 def groups_collection():
-    """UC-46 Create Collaboration Group (Admin) & List Collaboration Groups (User / Admin)."""
+    """ Create Collaboration Group (Admin) & List Collaboration Groups (User / Admin)."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
     try:
@@ -1444,7 +1444,7 @@ def group_detail_item(group_id):
 
 @app.route("/api/groups/<int:group_id>/members", methods=["GET", "POST", "OPTIONS"])
 def group_members_route(group_id):
-    """UC-47 Assign Users to Group (Admin) & UC-49 View Group Members (User / Admin)."""
+    """ Assign Users to Group (Admin) & View Group Members (User / Admin)."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
     try:
@@ -1474,7 +1474,7 @@ def group_members_route(group_id):
     "/api/groups/<int:group_id>/members/<int:user_id>", methods=["DELETE", "OPTIONS"]
 )
 def remove_group_member_route(group_id, user_id):
-    """UC-48 Remove User from Group (Admin)."""
+    """ Remove User from Group (Admin)."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
     try:
@@ -1497,7 +1497,7 @@ def remove_group_member_route(group_id, user_id):
 
 @app.route("/api/groups/<int:group_id>/progress", methods=["GET", "OPTIONS"])
 def group_project_progress_route(group_id):
-    """UC-50 View Group Project Progress (User / Admin)."""
+    """ View Group Project Progress (User / Admin)."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
     try:
@@ -1511,7 +1511,7 @@ def group_project_progress_route(group_id):
 
 @app.route("/api/groups/<int:group_id>/messages", methods=["GET", "POST", "OPTIONS"])
 def group_messages_route(group_id):
-    """UC-51 Send Message in Group Chat (User) & UC-52 View Group Chat History (User)."""
+    """ Send Message in Group Chat (User) & View Group Chat History (User)."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
     try:

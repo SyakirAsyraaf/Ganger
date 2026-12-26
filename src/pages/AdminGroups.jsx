@@ -238,7 +238,7 @@ export default function AdminGroups() {
         {/* Top Split: UC-46 Create Collaboration Group + Existing Groups Directory */}
         <div className="split-2">
           {/* UC-46: Create Collaboration Group */}
-          <Panel title="Create Collaboration Group (UC-46)">
+          <Panel title="Create Collaboration Group">
             <form onSubmit={handleCreateGroup}>
               <div style={{ marginBottom: 10 }}>
                 <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, marginBottom: 4 }}>
@@ -365,7 +365,7 @@ export default function AdminGroups() {
                         onClick={() => setSelectedGroupId(g.id)}
                         style={{
                           cursor: 'pointer',
-                          background: isSelected ? '#F5F3FF' : undefined,
+                          background: isSelected ? '#F2F4F7' : undefined,
                         }}
                       >
                         <td className="cell-strong">{g.name}</td>
@@ -394,7 +394,7 @@ export default function AdminGroups() {
           <div className="split-2" style={{ marginTop: 22 }}>
             {/* UC-47, UC-48 & UC-49: Manage Group Members */}
             <Panel
-              title={`Group Members · ${selectedGroup.name} (UC-47 / UC-48 / UC-49)`}
+              title={`Group Members · ${selectedGroup.name}`}
               actions={
                 <button
                   type="button"
@@ -423,7 +423,7 @@ export default function AdminGroups() {
                   value={assignUserId}
                   onChange={(e) => setAssignUserId(e.target.value)}
                 >
-                  <option value="">-- Select User to Assign (UC-47) --</option>
+                  <option value="">-- Select User to Assign --</option>
                   {availableUsersToAssign.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name} ({u.email} · {u.role})
@@ -459,7 +459,7 @@ export default function AdminGroups() {
                     <th>Member</th>
                     <th>System Role</th>
                     <th>Group Role</th>
-                    <th>Action (UC-48)</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -502,7 +502,7 @@ export default function AdminGroups() {
 
             {/* UC-50: Group Project Progress */}
             <Panel
-              title={`Group Project Progress · ${progress.project_name || 'Workspace'} (UC-50)`}
+              title={`Group Project Progress · ${progress.project_name || 'Workspace'}`}
               actions={
                 <StatusPill type={(progress.progress_percent ?? 0) >= 80 ? 'success' : 'warn'}>
                   {progress.progress_percent ?? 0}% Complete
@@ -559,7 +559,7 @@ export default function AdminGroups() {
                     style={{
                       width: `${progress.progress_percent ?? 0}%`,
                       height: '100%',
-                      background: '#7C3AED',
+                      background: '#101828',
                       borderRadius: 999,
                       transition: 'width 0.3s ease',
                     }}

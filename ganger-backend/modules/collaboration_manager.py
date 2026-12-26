@@ -7,13 +7,13 @@ from datetime import datetime
 class CollaborationManager:
     """
     Handles Module 8: Collaboration and Group Management
-    - UC-46 Create Collaboration Group (Admin)
-    - UC-47 Assign Users to Group (Admin)
-    - UC-48 Remove User from Group (Admin)
-    - UC-49 View Group Members (User / Admin)
-    - UC-50 View Group Project Progress (User / Admin)
-    - UC-51 Send Message in Group Chat (User)
-    - UC-52 View Group Chat History (User)
+ Create Collaboration Group (Admin)
+ Assign Users to Group (Admin)
+ Remove User from Group (Admin)
+ View Group Members (User / Admin)
+ View Group Project Progress (User / Admin)
+ Send Message in Group Chat (User)
+ View Group Chat History (User)
     """
 
     def __init__(self, db_path=None):

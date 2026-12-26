@@ -18,17 +18,17 @@ const SCOPES = [
   {
     id: 'frontend',
     title: 'Frontend UI',
-    desc: 'Convert Android XML layouts directly to SwiftUI views (UC-20).',
+    desc: 'Convert Android XML layouts directly to SwiftUI views.',
   },
   {
     id: 'logic',
     title: 'Business logic',
-    desc: 'Translate ViewModels, Activities, and domain logic to Swift (UC-21).',
+    desc: 'Translate ViewModels, Activities, and domain logic to Swift.',
   },
   {
     id: 'backend',
     title: 'Backend & data layer',
-    desc: 'Translate Retrofit APIs, Room DB, Repositories, and DTOs to Swift (UC-22).',
+    desc: 'Translate Retrofit APIs, Room DB, Repositories, and DTOs to Swift.',
   },
 ]
 
@@ -215,7 +215,7 @@ export default function Analysis() {
 
         {/* Top Split: UC-19 Select Translation Scope + UC-14 Source Code Breakdown */}
         <div className="split-2">
-          <Panel title="Select Translation Scope (UC-19)">
+          <Panel title="Select Translation Scope">
             <div className="scope-grid">
               {SCOPES.map((s) => {
                 const count = scopeCountFor(s.id)
@@ -228,7 +228,7 @@ export default function Analysis() {
                     <div className="scope-box-top">
                       <div className="scope-box-title">
                         {s.title}{' '}
-                        <span style={{ fontSize: 11, color: '#7C3AED', fontWeight: 600 }}>
+                        <span style={{ fontSize: 11, color: '#101828', fontWeight: 600 }}>
                           ({count} {count === 1 ? 'file' : 'files'})
                         </span>
                       </div>
@@ -246,7 +246,7 @@ export default function Analysis() {
             </div>
           </Panel>
 
-          <Panel noPad title="Source Layer Breakdown (UC-14)">
+          <Panel noPad title="Source Layer Breakdown">
             <div className="meta-list">
               <div className="meta-item">
                 <span className="mi-lbl">Frontend UI Layouts (XML → SwiftUI)</span>
@@ -261,7 +261,7 @@ export default function Analysis() {
                 <span className="mi-val">{metrics.backend_files ?? 0} files</span>
               </div>
               <div className="meta-item">
-                <span className="mi-lbl">Unsupported APIs Flagged (UC-16)</span>
+                <span className="mi-lbl">Unsupported APIs Flagged</span>
                 <span
                   className="mi-val"
                   style={{ color: unsupportedApis.length > 0 ? '#D97706' : '#10B981' }}
@@ -270,7 +270,7 @@ export default function Analysis() {
                 </span>
               </div>
               <div className="meta-item">
-                <span className="mi-lbl">Platform Features Detected (UC-17)</span>
+                <span className="mi-lbl">Platform Features Detected</span>
                 <span className="mi-val">{platformFeatures.length} features</span>
               </div>
             </div>
@@ -361,7 +361,7 @@ export default function Analysis() {
           {/* Tab 1: UC-18 & UC-23 Component Mapping Result */}
           {activeTab === 'mapping' && (
             <Panel
-              title="Generated Component Mapping Result (UC-18 / UC-23)"
+              title="Generated Component Mapping Result"
               actions={<StatusPill type="success">{filteredMappings.length} rules mapped</StatusPill>}
               noPad
             >
@@ -415,7 +415,7 @@ export default function Analysis() {
           {/* Tab 2: UC-15 Detect Android Components */}
           {activeTab === 'components' && (
             <Panel
-              title="Detected Android UI & Architectural Components (UC-15)"
+              title="Detected Android UI & Architectural Components"
               actions={<StatusPill type="info">{components.length} unique types</StatusPill>}
               noPad
             >
@@ -460,7 +460,7 @@ export default function Analysis() {
           {/* Tab 3: UC-16 Detect Unsupported APIs */}
           {activeTab === 'unsupported' && (
             <Panel
-              title="Detected Unsupported or Non-Portable Android APIs (UC-16)"
+              title="Detected Unsupported or Non-Portable Android APIs"
               actions={
                 <StatusPill type={unsupportedApis.length > 0 ? 'warn' : 'success'}>
                   {unsupportedApis.length > 0
@@ -501,7 +501,7 @@ export default function Analysis() {
           {/* Tab 4: UC-17 Detect Platform-Specific Features */}
           {activeTab === 'platform' && (
             <Panel
-              title="Detected Platform-Specific Android Features & Permissions (UC-17)"
+              title="Detected Platform-Specific Android Features & Permissions"
               actions={<StatusPill type="info">{platformFeatures.length} features</StatusPill>}
               noPad
             >

@@ -137,85 +137,29 @@ export default function Projects() {
             </div>
           </Panel>
         ) : (
-          <div className="project-grid">
+          <div className="repo-list">
+            <div className="repo-count">{projects.length} project{projects.length === 1 ? '' : 's'}</div>
             {projects.map((p) => (
-              <div
-                className="project-card"
-                key={p.id}
-                onClick={() => handleInspectProject(p.id)}
-              >
-                <div className="pc-head">
-                  <div style={{ minWidth: 0, paddingRight: 8 }}>
-                    <div className="pc-title">{p.name}</div>
-                    <div
-                      className="pc-git"
-                      style={{
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {p.source_ref}
-                    </div>
-                  </div>
-                  <StatusPill type="success">{p.status}</StatusPill>
-                </div>
-
-                <div className="pc-tags">
-                  {p.tags?.includes('kt') && <span className="tree-tag tag-kt">Kotlin/Java</span>}
-                  {p.tags?.includes('xml') && <span className="tree-tag tag-xml">XML</span>}
-                  <span className="tree-tag tag-swift">
-                    {p.structure?.architecture || 'Android'}
-                  </span>
-                </div>
-
-                <div className="pc-meta">
-                  <span>
-                    {p.total_files} files · {(p.total_loc || 0).toLocaleString()} LOC
-                  </span>
-                  <span>{p.created_at}</span>
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    marginTop: 12,
-                    paddingTop: 10,
-                    borderTop: '1px solid #F5F5F5',
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="btn-sm btn-sm-secondary"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleInspectProject(p.id)
-                    }}
-                  >
-                    {detailLoading ? 'Loading...' : 'View Details'}
+              <div className="repo-row" key={p.id}>
+                <div className="repo-main">
+                  <button type="button" className="repo-name" onClick={() => handleInspectProject(p.id)}>
+                    {p.name}
                   </button>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="btn-sm btn-sm-primary"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleOpenInAnalysis(p)
-                      }}
-                    >
-                      Analyze →
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-sm"
-                      style={{ background: '#FEE2E2', color: '#991B1B', borderColor: '#FECACA' }}
-                      onClick={(e) => handleDelete(e, p)}
-                    >
-                      Delete
-                    </button>
+                  <StatusPill type="success">{p.status}</StatusPill>
+                  <div className="repo-source">{p.source_ref}</div>
+                  <div className="repo-meta">
+                    {p.tags?.includes('kt') && <span><i style={{ background: '#101828' }} />Kotlin/Java</span>}
+                    {p.tags?.includes('xml') && <span><i style={{ background: '#F59E0B' }} />XML</span>}
+                    <span>{p.structure?.architecture || 'Android'}</span>
+                    <span>{p.total_files} files</span>
+                    <span>{(p.total_loc || 0).toLocaleString()} lines</span>
+                    <span>Imported {p.created_at}</span>
                   </div>
+                </div>
+                <div className="repo-actions">
+                  <button type="button" className="btn-sm btn-sm-primary" onClick={() => handleOpenInAnalysis(p)}>Analyze</button>
+                  <button type="button" className="btn-sm btn-sm-secondary" onClick={() => handleInspectProject(p.id)}>Details</button>
+                  <button type="button" className="repo-delete" onClick={(e) => handleDelete(e, p)}>Delete</button>
                 </div>
               </div>
             ))}
@@ -276,7 +220,7 @@ export default function Projects() {
                   </div>
                   <div className="meta-item">
                     <span className="mi-lbl">Architecture</span>
-                    <span className="mi-val" style={{ color: '#7C3AED' }}>
+                    <span className="mi-val" style={{ color: '#101828' }}>
                       {selectedProject.structure?.architecture || 'Standard'}
                     </span>
                   </div>

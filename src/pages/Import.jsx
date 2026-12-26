@@ -398,8 +398,8 @@ export default function Import() {
                   className="upload-box"
                   style={{
                     margin: 0,
-                    borderColor: dragActive ? '#7C3AED' : '#E5E5E5',
-                    background: dragActive ? '#FAF5FF' : 'white',
+                    borderColor: dragActive ? '#101828' : '#E5E5E5',
+                    background: dragActive ? '#F9FAFB' : 'white',
                   }}
                   onDragOver={(e) => {
                     e.preventDefault()
@@ -581,7 +581,7 @@ export default function Import() {
                     </div>
                     <div className="meta-item">
                       <span className="mi-lbl">Detected Architecture</span>
-                      <span className="mi-val" style={{ color: '#7C3AED' }}>
+                      <span className="mi-val" style={{ color: '#101828' }}>
                         {structure.architecture || 'Standard'}
                       </span>
                     </div>
@@ -603,7 +603,7 @@ export default function Import() {
                 </Panel>
 
                 <div style={{ marginTop: 16 }}>
-                  <Panel title="Structure Breakdown (UC-13)" noPad>
+                  <Panel title="Structure Breakdown" noPad>
                     <div className="meta-list">
                       <div className="meta-item">
                         <span className="mi-lbl">UI Layouts (XML)</span>

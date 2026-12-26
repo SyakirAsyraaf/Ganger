@@ -63,7 +63,7 @@ export default function Team() {
               onClick={() => nav('/chat')}
               disabled={!selectedGroup}
             >
-              Open Group Chat (UC-51 / UC-52) →
+              Open Group Chat →
             </button>
           </div>
         }
@@ -132,7 +132,7 @@ export default function Team() {
             <div className="split-2">
               {/* Left: UC-49 View Group Members */}
               <Panel
-                title={`Group Members (${members.length}) · UC-49`}
+                title={`Group Members (${members.length})`}
                 actions={<StatusPill type="success">{members.length} Active</StatusPill>}
                 noPad
               >
@@ -193,7 +193,7 @@ export default function Team() {
 
               {/* Right: UC-50 View Group Project Progress */}
               <Panel
-                title={`Group Project Progress (${progress.progress_percent ?? 0}%) · UC-50`}
+                title={`Group Project Progress (${progress.progress_percent ?? 0}%)`}
                 actions={
                   <StatusPill type={(progress.progress_percent ?? 0) >= 80 ? 'success' : 'info'}>
                     {progress.completed_stages ?? 0}/{progress.total_stages ?? 5} Milestones
@@ -239,7 +239,7 @@ export default function Team() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gridTemplateColumns: '1fr',
                     gap: 8,
                     marginBottom: 14,
                     padding: '10px 12px',
@@ -260,7 +260,7 @@ export default function Team() {
                   </div>
                   <div>
                     <div style={{ fontSize: 10.5, color: '#737373' }}>EVAL SCORE</div>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: '#4C1D95' }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#101828' }}>
                       {metrics.evaluation_score ?? 0}%
                     </div>
                   </div>

@@ -306,7 +306,7 @@ export default function Generation() {
               disabled={!hasProject || generating || rerunning}
             >
               <I.RefreshIcon />
-              {rerunning ? 'Re-running Migration...' : 'Re-run Migration (UC-30)'}
+              {rerunning ? 'Re-running Migration...' : 'Re-run Migration'}
             </button>
             <button
               className="btn-sm btn-sm-primary"
@@ -314,7 +314,7 @@ export default function Generation() {
               disabled={!hasProject || !generatedProject?.id || downloading || generating}
             >
               {I.DownloadIcon && <I.DownloadIcon />}
-              {downloading ? 'Preparing ZIP...' : 'Download iOS Project .ZIP (UC-29)'}
+              {downloading ? 'Preparing ZIP...' : 'Download iOS Project .ZIP'}
             </button>
           </div>
         }
@@ -364,7 +364,7 @@ export default function Generation() {
         <div className="split-2">
           {/* Left: Build Configuration & Re-run Controls */}
           <Panel
-            title="iOS Project Configuration & Re-run (UC-28 / UC-30)"
+            title="iOS Project Configuration & Re-run"
             actions={
               hasProject &&
               buildHistory.length > 0 && (
@@ -449,8 +449,8 @@ export default function Generation() {
                 {rerunning
                   ? 'Re-running Pipeline...'
                   : generatedProject
-                  ? 'Re-run Migration & Rebuild (UC-30)'
-                  : 'Generate iOS Project (UC-28)'}
+                  ? 'Re-run Migration & Rebuild'
+                  : 'Generate iOS Project'}
               </button>
             </div>
 
@@ -494,7 +494,7 @@ export default function Generation() {
 
           {/* Right: UC-31 View Generated Project Details */}
           <Panel
-            title="Generated Project Details (UC-31)"
+            title="Generated Project Details"
             actions={
               generatedProject && (
                 <StatusPill type="info">Revision v{generatedProject.revision}</StatusPill>
@@ -523,7 +523,7 @@ export default function Generation() {
               </div>
               <div className="meta-item">
                 <span className="mi-lbl">Root SwiftUI Scene</span>
-                <span className="mi-val" style={{ color: '#7C3AED' }}>
+                <span className="mi-val" style={{ color: '#101828' }}>
                   {generatedProject?.entry_view ? `${generatedProject.entry_view}.swift` : '—'}
                 </span>
               </div>
@@ -589,7 +589,7 @@ export default function Generation() {
                       key={f.relative_path}
                       className="tree-item"
                       style={{
-                        background: isSelected ? '#F5F3FF' : undefined,
+                        background: isSelected ? '#F2F4F7' : undefined,
                         fontWeight: isSelected ? 600 : 400,
                       }}
                       onClick={() => setSelectedFilePath(f.relative_path)}
@@ -601,7 +601,7 @@ export default function Generation() {
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
-                          color: isSelected ? '#6D28D9' : '#0A0A0A',
+                          color: isSelected ? '#1D2939' : '#0A0A0A',
                         }}
                         title={f.relative_path}
                       >
@@ -666,7 +666,7 @@ export default function Generation() {
               onClick={handleDownloadProjectZip}
               disabled={!hasProject || !generatedProject?.id || downloading}
             >
-              Download .ZIP Archive (UC-29)
+              Download .ZIP Archive
             </button>
             <button
               className="btn-sm btn-sm-primary"
