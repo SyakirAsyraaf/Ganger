@@ -6,6 +6,9 @@ for k in ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"):
     os.environ.pop(k, None)
 
 import kt_samples as K
+import java_samples as J
+from modules.java_rules import JavaToSwift
+from modules.project_index import ProjectIndex
 from modules.kotlin_rules import KotlinToSwift
 from modules.data_layer_rules import DataLayerTranslator
 from modules.static_mapper import StaticMapper
@@ -71,6 +74,102 @@ def test_ai_repair_and_fallback():
     t._call_openrouter = boom
     r = t.translate_logic_ex("class A {\n fun f() {\n }\n}", "A.kt")
     assert r["engine"] == "rules" and any("AI translation failed" in w for w in r["warnings"])
+
+
+def test_java_files_that_failed_in_ci():
+    for name, src in J.SAMPLES.items():
+        code = JavaToSwift().translate(src, name + ".java")["code"]
+        assert_parses(code)
+        live = "\n".join(l for l in code.split("\n") if not l.strip().startswith("//"))  # comments keep original Java
+        for bad in ("extends ", "implements ", " new ", "@interface", "-1L", "1.5f", "160f"):
+            assert bad not in live, (name, bad)
+    idx = ProjectIndex()
+    for src in (J.DATA_MANAGER, J.APP_DATA_MANAGER, J.OPTION):
+        idx.add_java(src)
+    app = JavaToSwift(index=idx).translate(J.APP_DATA_MANAGER, "A.java")["code"]
+    assert_parses(app)
+    assert "init(" in app and "class AppDataManager: DataManager" in app
+    live = "\n".join(l for l in app.split("\n") if not l.strip().startswith("//"))
+    for bad in (" extends ", " implements ", " new "):
+        assert bad not in live, bad
+    ent = JavaToSwift(index=idx).translate(J.OPTION, "Option.java")["code"]
+    assert_parses(ent)
+
+
+def test_java_cross_file_override_and_statics():
+    base = "public class Base { public void run() {} public static final int LIMIT = 3; }"
+    iface = "public interface Callback { void done(); }"
+    child = ("public class Child extends Base implements Callback {\n"
+             "  @Override public void run() { int x = LIMIT; }\n  @Override public void done() { }\n}")
+    idx = ProjectIndex()
+    for src in (base, iface, child):
+        idx.add_java(src)
+    code = JavaToSwift(index=idx).translate(child, "Child.java")["code"]
+    assert_parses(code)
+    assert "override func run()" in code            # overrides a class method
+    assert "override func done" not in code         # implements an interface method
+    assert "Base.LIMIT" in code                     # inherited static needs its type prefix
+
+
+def test_java_equals_hashcode_and_nulls():
+    src = ("public class P { private String name; public String find(String k) { if (k == null) return null; return name; }\n"
+           "  public boolean same(P o) { return !name.equals(o.name); } }")
+    code = JavaToSwift().translate(src, "P.java")["code"]
+    assert_parses(code)
+    assert "-> String!" in code        # returns null -> implicitly unwrapped optional
+    assert "!(name == o.name)" in code or "name != o.name" in code
+
+
+def test_kotlin_ast_viewmodel():
+    from modules.kotlin_ast import KotlinAstTranslator
+    code = KotlinAstTranslator().translate(K.VM, "VM.kt")["code"]
+    assert_parses(code)
+    for needle in ("ObservableObject", "@Published private(set) var isLoading: Bool", "Task {", "try await repo.login", "switch code"):
+        assert needle in code, needle
+    live = "\n".join(l for l in code.split("\n") if not l.strip().startswith("//"))
+    for bad in ("fun ", "viewModelScope", "StateFlow", "MutableLiveData", ": Boolean"):
+        assert bad not in live, bad
+
+
+KT_RICH = '''
+data class User(val id: Int, val name: String?, val tags: List<String> = emptyList())
+sealed interface Ui { object Loading : Ui; data class Ok(val x: Int) : Ui }
+enum class Color(val rgb: Int) { RED(1), GREEN(2) }
+class Repo(private val api: Api) {
+    companion object { const val TAG = "Repo" }
+    suspend fun load(id: String): User? {
+        val u = api.get(id) ?: return null
+        if (id == null) { return null }
+        return u
+    }
+    fun tag() = TAG
+}
+'''
+
+
+def test_kotlin_ast_declarations():
+    from modules.kotlin_ast import KotlinAstTranslator
+    code = KotlinAstTranslator().translate(KT_RICH, "R.kt")["code"]
+    assert_parses(code)
+    assert "struct User" in code and "func copy(" in code
+    assert "protocol Ui" in code and "struct Ui_Ok" in code           # nested types hoisted out of the protocol
+    assert "enum Color: CaseIterable" in code and "var rgb: Int" in code
+    assert "static let TAG" in code and "Repo.TAG" in code            # companion const qualified
+    assert "guard let u = try await api.get(id)" in code              # elvis-return -> guard let
+
+
+def test_kotlin_type_syntax_normalised():
+    from modules.kotlin_rules import convert_type
+    assert convert_type("suspend () -> Unit") == "() async throws -> Void"
+    assert convert_type("Foo.(Int) -> String") == "(Foo, Int) -> String"
+    assert convert_type("Map<String, *>") == "[String: Any]"
+    assert convert_type("List<out Foo>") == "[Foo]"
+
+
+def test_number_literals_kotlin():
+    code = KotlinToSwift().translate("class A {\n    val big: Long = 5L\n    val r = 1.5f\n    val q = 2f\n}", "A.kt")["code"]
+    assert "5L" not in code and "1.5f" not in code and "2f" not in code
+    assert_parses(code)
 
 
 if __name__ == "__main__":

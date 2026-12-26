@@ -21,6 +21,9 @@ from modules.swift_check import check_swift_syntax
 from modules.kotlin_rules import KotlinToSwift
 from modules.data_layer_rules import DataLayerTranslator
 from modules.java_rules import JavaToSwift
+from modules.kotlin_ast import KotlinAstTranslator, _PARSER as _KOTLIN_PARSER
+
+_KOTLIN_AST = _KOTLIN_PARSER is not None
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
@@ -265,8 +268,26 @@ class AITranslator:
         # ---- fallback: deterministic rules
         # The Kotlin rule translators cannot read Java, so Java has its own
         if lang == "java":
-            rules_fn = JavaToSwift().translate
-        res = rules_fn(code, filename)
+            rules_fn = JavaToSwift(index=getattr(self, "_index", None)).translate
+            try:
+                res = rules_fn(code, filename)
+            except Exception as exc:
+                warnings.append(f"Java translator failed ({type(exc).__name__}); the original is kept as comments.")
+                res = {"code": "// TODO(manual): could not translate\n" + "\n".join("// " + l for l in code.split("\n")) + "\n", "warnings": []}
+        else:
+            res = None
+            special = kind == "backend" and re.search(r"@(?:GET|POST|PUT|DELETE|PATCH|Entity|Dao)\b", code)
+            if _KOTLIN_AST and not special:  # syntax-tree translator first; regex rules only as a fallback
+                try:
+                    ast_res = KotlinAstTranslator(index=getattr(self, "_index", None)).translate(code, filename)
+                    if check_swift_syntax(ast_res["code"])["ok"] is not False:
+                        res = ast_res
+                    else:
+                        warnings.append("The syntax-tree translator produced invalid Swift for this file; used the simpler fallback rules.")
+                except Exception as exc:  # never let one file break the whole migration
+                    warnings.append(f"Kotlin syntax-tree translator failed ({type(exc).__name__}); used the fallback rules.")
+            if res is None:
+                res = rules_fn(code, filename)
         if self.ai_enabled:
             warnings.append(
                 "AI translation failed ("
@@ -292,7 +313,8 @@ class AITranslator:
         }
 
     # ------------------------------------------------------------ public API
-    def translate_logic_ex(self, code: str, filename: str = "") -> dict:
+    def translate_logic_ex(self, code: str, filename: str = "", index=None) -> dict:
+        self._index = index
         return self._translate(
             LOGIC_PROMPT,
             code,
@@ -301,7 +323,8 @@ class AITranslator:
             "logic",
         )
 
-    def translate_backend_ex(self, code: str, filename: str = "") -> dict:
+    def translate_backend_ex(self, code: str, filename: str = "", index=None) -> dict:
+        self._index = index
         return self._translate(
             BACKEND_PROMPT,
             code,

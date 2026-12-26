@@ -48,17 +48,37 @@ def split_top_level(s: str, sep: str = ",") -> list:
     return parts
 
 
+def normalize_kotlin_type(t: str) -> str:
+    """Rewrite Kotlin-only type syntax into forms convert_type understands."""
+    t = re.sub(r"@\w+(?:\([^)]*\))?\s*", "", t)               # annotations on types
+    t = re.sub(r"\b(?:out|in)\s+(?=[A-Za-z_(*])", "", t)       # declaration-site variance / projections
+    t = re.sub(r"(?<![\w])\*(?![\w])", "Any", t)               # star projection
+    is_suspend = bool(re.match(r"^\(?\s*suspend\b", t))
+    t = re.sub(r"\bsuspend\s+", "", t)
+    # receiver function type  R.(A) -> B   ==>   (R, A) -> B
+    def recv(m):
+        r, args = m.group(1), m.group(2).strip()
+        return "(" + r + (", " + args if args else "") + ") ->"
+    t = re.sub(r"([A-Z][\w.<>?, ]*?)\.\(([^()]*)\)\s*->", recv, t)
+    if is_suspend:
+        t = t.replace("->", "ASYNC_ARROW", 1)
+    return t
+
+
 def convert_type(t: str) -> str:
-    t = (t or "").strip()
+    t = normalize_kotlin_type((t or "").strip())
     if not t:
         return t
     nullable = t.endswith("?")
     core = t[:-1].strip() if nullable else t
-    if core.startswith("(") and "->" in core:
-        params_s, ret = core.rsplit("->", 1)
+    if core.startswith("(") and ("->" in core or "ASYNC_ARROW" in core):
+        core = core.replace("ASYNC_ARROW", "->") if "ASYNC_ARROW" not in core else core
+        params_s, ret = core.replace("ASYNC_ARROW", "->").rsplit("->", 1)
         inner = params_s.strip()[1:-1]
         params = [convert_type(p) for p in split_top_level(inner)] if inner.strip() else []
         out = f"({', '.join(params)}) -> {convert_type(ret)}"
+        if "ASYNC_ARROW" in core:
+            out = f"({', '.join(params)}) async throws -> {convert_type(ret)}"
         return f"({out})?" if nullable else out
     m = re.match(r"^([\w.]+)\s*<(.*)>$", core, re.S)
     if m:
@@ -504,6 +524,9 @@ class KotlinToSwift:
         e = re.sub(r"getString\(R\.string\.(\w+)\)", r'NSLocalizedString("\1", comment: "")', e)
 
         def code(c: str) -> str:
+            c = re.sub(r"\b(\d+)[lL]\b", r"\1", c)
+            c = re.sub(r"\b(\d+\.\d+)[fF]\b", r"\1", c)
+            c = re.sub(r"\b(\d+)[fF]\b", r"\1.0", c)
             c = re.sub(r"\bthis@\w+", "self", c)
             c = re.sub(r"\bnull\b", "nil", c)
             c = re.sub(r"\bthis\b", "self", c)

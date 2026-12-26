@@ -7,6 +7,7 @@ import plistlib
 import re
 import zipfile
 from dotenv import load_dotenv
+from modules.project_index import ProjectIndex
 from modules.android_resources import (
     parse_android_resources as _parse_android_resources,
     strings_to_localizable as _strings_to_localizable,
@@ -89,6 +90,15 @@ def _execute_translation_pipeline(
         _parse_android_resources(files) if files else {"strings": {}, "colors": {}}
     )
 
+    # Cross-file knowledge (overrides, static members, hoisted types) for the per-file translators
+    project_index = ProjectIndex()
+    for f_ in files or []:
+        _p = (f_.get('path') or f_.get('filename') or '')
+        if _p.endswith('.java'):
+            project_index.add_java(f_.get('content', '') or '')
+        elif _p.endswith('.kt'):
+            project_index.add_kotlin(f_.get('content', '') or '')
+
     if files and isinstance(files, list) and len(files) > 0:
         component_mappings = analyzer.generate_component_mapping(files)
 
@@ -158,7 +168,7 @@ def _execute_translation_pipeline(
                 file_type in ["kt", "java", "kotlin"]
                 or file_name.endswith((".kt", ".java"))
             ):
-                tr = ai_translator.translate_backend_ex(content, file_name)
+                tr = ai_translator.translate_backend_ex(content, file_name, index=project_index)
                 swift_backend = tr["code"]
                 swift_filename = _unique_name(
                     file_name.replace(".kt", ".swift").replace(".java", ".swift"),
@@ -190,7 +200,7 @@ def _execute_translation_pipeline(
                 file_type in ["kt", "java", "kotlin"]
                 or file_name.endswith((".kt", ".java"))
             ):
-                tr = ai_translator.translate_logic_ex(content, file_name)
+                tr = ai_translator.translate_logic_ex(content, file_name, index=project_index)
                 swift_logic = tr["code"]
                 swift_filename = _unique_name(
                     file_name.replace(".kt", ".swift").replace(".java", ".swift"),
